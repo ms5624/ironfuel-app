@@ -1,0 +1,60 @@
+name: Build iOS App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - ".github/workflows/build-ios.yml"
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Prepare www folder with index.html
+        run: |
+          mkdir -p www
+          cp index.html www/index.html
+
+      - name: Initialize Capacitor and add iOS platform
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/ios
+          npx cap init "IronFuel AI" "com.ironfuel.ai" --web-dir www
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build unsigned iOS archive (.xcarchive)
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/IronFuel.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            archive
+
+      - name: Package .app into .ipa payload
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa_build/Payload"
+          cp -R "$RUNNER_TEMP/IronFuel.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/ipa_build/Payload/"
+          cd "$RUNNER_TEMP/ipa_build"
+          zip -r "$RUNNER_TEMP/IronFuel_unsigned.ipa" Payload
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: IronFuel-iOS-IPA
+          path: ${{ runner.temp }}/IronFuel_unsigned.ipa
