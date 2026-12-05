@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IronFuel AI" />
+  <meta name="theme-color" content="#0B0E14" />
+  <title>IronFuel AI — Питание, Тренировки & Тренер</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-main: #0B0E14;
+      --bg-card: #151A24;
+      --bg-card-elevated: #1E2534;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --text-primary: #F3F5F8;
+      --text-secondary: #94A3B8;
+      --accent-blue: #3B82F6;
+      --accent-emerald: #10B981;
+      --accent-amber: #F59E0B;
+      --accent-rose: #F43F5E;
+      --accent-purple: #8B5CF6;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ios-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .ios-subcard {
+      background: var(--bg-card-elevated);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+    }
+
+    .ios-input {
+      background: #0F131C;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-primary);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+      width: 100%;
+    }
+    .ios-input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .ios-btn {
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .ios-btn:active {
+      transform: scale(0.97);
+      opacity: 0.85;
+    }
+
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(15, 19, 28, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 50;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .progress-bar-bg {
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 100;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-backdrop.active {
+      display: flex;
+    }
+    .modal-sheet {
+      background: #151A24;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 20px calc(24px + env(safe-area-inset-bottom));
+      animation: slideUp 0.22s ease-out;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 px-4 py-3 flex items-center justify-between" style="background: rgba(11,14,20,0.85); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.06);">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="text-lg font-bold tracking-tight text-white">IronFuel AI</span>
+        <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30">Dark Pro</span>
+      </div>
+      <p id="header-date" class="text-xs text-slate-400 mt-0.5"></p>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="openSettingsModal()" class="ios-btn px-3 py-1.5 rounded-xl bg-slate-800/80 border border-white/10 text-xs font-medium text-slate-200">
+        ⚙️ Цели & API
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: ДНЕВНИК & ИИ-СОВЕТНИК ==================== -->
+    <section id="tab-diary" class="space-y-4">
+      <!-- Macro & Caffeine Ring/Bars Card -->
+      <div class="ios-card p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Баланс за сегодня</span>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="stat-kcal" class="text-2xl font-bold text-white">0</span>
+              <span class="text-sm text-slate-400">/ <span id="goal-kcal">2200</span> ккал</span>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="kcal-left-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
+              Осталось 2200 ккал
+            </span>
+          </div>
+        </div>
+
+        <!-- Macros Grid -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="ios-subcard p-2.5">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-400">Белок</span>
+              <span class="font-semibold text-blue-400"><span id="stat-p">0</span>/<span id="goal-p">145</span>г</span>
+            </div>
+            <div class="progress-bar-bg h-1.5">
+              <div id="bar-p" class="h-full bg-blue-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="ios-subcard p-2.5">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-400">Жиры</span>
+              <span class="font-semibold text-amber-400"><span id="stat-f">0</span>/<span id="goal-f">70</span>г</span>
+            </div>
+            <div class="progress-bar-bg h-1.5">
+              <div id="bar-f" class="h-full bg-amber-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="ios-subcard p-2.5">
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-400">Углеводы</span>
+              <span class="font-semibold text-purple-400"><span id="stat-c">0</span>/<span id="goal-c">240</span>г</span>
+            </div>
+            <div class="progress-bar-bg h-1.5">
+              <div id="bar-c" class="h-full bg-purple-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Caffeine Meter -->
+        <div class="ios-subcard p-3 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg">⚡</div>
+            <div>
+              <div class="text-xs font-semibold text-slate-200">Кофеин за день</div>
+              <div id="caffeine-sub" class="text-[11px] text-slate-400">Норма до 400 мг • Стоп за 6ч до сна</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="stat-caf" class="text-base font-bold text-amber-400">0</span>
+            <span class="text-xs text-slate-400">/ 400 мг</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons: Scanner + Custom Food -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openScannerModal()" class="ios-btn ios-card p-3.5 flex flex-col items-start gap-1.5 border-blue-500/30 bg-gradient-to-br from-blue-600/20 to-slate-900">
+          <span class="text-xl">📷</span>
+          <span class="text-sm font-semibold text-white">Фото этикетки</span>
+          <span class="text-[11px] text-blue-300/80 text-left">Скан БЖУ с упаковки</span>
+        </button>
+        <button onclick="openAddFoodModal()" class="ios-btn ios-card p-3.5 flex flex-col items-start gap-1.5 border-emerald-500/30 bg-gradient-to-br from-emerald-600/15 to-slate-900">
+          <span class="text-xl">➕</span>
+          <span class="text-sm font-semibold text-white">Вписать вручную</span>
+          <span class="text-[11px] text-emerald-300/80 text-left">Еда, кофе, энергетик</span>
+        </button>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="ios-card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Быстрый ввод (1 тап)</span>
+          <span class="text-[11px] text-slate-500">Свайп →</span>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="quickAdd('Кофе американо', 5, 0, 0, 1, 90)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-slate-800/90 border border-white/10 text-xs text-slate-200">☕ Кофе (90 мг)</button>
+          <button onclick="quickAdd('Кофеин табл. 200мг', 0, 0, 0, 0, 200)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs text-amber-300">💊 Табл. 200мг</button>
+          <button onclick="quickAdd('Энергетик 0.5л (сахар)', 225, 0, 0, 55, 160)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">⚡ Энергетик 0.5л</button>
+          <button onclick="quickAdd('Энергетик Zero 0.5л', 15, 0, 0, 2, 160)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-slate-800/90 border border-white/10 text-xs text-slate-200">⚡ Zero 0.5л</button>
+          <button onclick="quickAdd('Протеин на молоке', 260, 32, 5, 18, 0)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-blue-500/15 border border-blue-500/30 text-xs text-blue-300">🥤 Протеин +32г Б</button>
+          <button onclick="quickAdd('Skyr питьевой 350г', 210, 35, 1, 14, 0)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-blue-500/15 border border-blue-500/30 text-xs text-blue-300">🥛 Skyr +35г Б</button>
+          <button onclick="quickAdd('Бутер с курицей и сыром', 310, 24, 11, 28, 0)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-slate-800/90 border border-white/10 text-xs text-slate-200">🥪 Бутер с курицей</button>
+          <button onclick="quickAdd('Пачка чипсов (80г)', 420, 4, 26, 42, 0)" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">🍟 Чипсы 80г</button>
+        </div>
+      </div>
+
+      <!-- AI Advisor Card -->
+      <div class="ios-card p-4 space-y-3 border-purple-500/30">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-lg">🧠</span>
+            <div>
+              <h3 class="text-sm font-bold text-white">ИИ-Советник: Вердикт и Компромисс</h3>
+              <p class="text-[11px] text-slate-400">Оценит рацион, кофеин и предложит компромисс</p>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <input id="ai-query-input" type="text" class="ios-input text-xs" placeholder="Напр: Хочу съесть чипсы и выпить энергетик..." />
+          <button onclick="runAiAdvisor()" class="ios-btn shrink-0 px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-semibold text-white">
+            Проверить
+          </button>
+        </div>
+        <div id="ai-verdict-box" class="hidden ios-subcard p-3.5 space-y-2 border-l-4 border-purple-500">
+          <div class="flex items-center justify-between">
+            <span id="ai-verdict-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+            <span id="ai-verdict-time" class="text-[10px] text-slate-500"></span>
+          </div>
+          <p id="ai-verdict-text" class="text-xs text-slate-200 leading-relaxed"></p>
+          <div id="ai-compromise-box" class="p-2.5 rounded-xl bg-black/30 border border-white/5 text-xs text-emerald-300 leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- Today's Food Log -->
+      <div class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-white">Съедено и выпито сегодня</h3>
+          <button onclick="logSkippedMeal()" class="text-[11px] text-amber-400 hover:underline">+ Отметить пропуск еды</button>
+        </div>
+        <div id="food-log-list" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: МЕНЮ НА 2 НЕДЕЛИ ==================== -->
+    <section id="tab-menu" class="hidden space-y-4">
+      <div class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Рацион на 2 недели</h2>
+            <p class="text-xs text-slate-400">Без перловки и окрошки • Мясо, гречка, рис</p>
+          </div>
+          <div class="flex bg-slate-900 p-1 rounded-xl border border-white/10">
+            <button id="btn-week-1" onclick="switchMenuWeek(1)" class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white">Нед. 1</button>
+            <button id="btn-week-2" onclick="switchMenuWeek(2)" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400">Нед. 2</button>
+          </div>
+        </div>
+        <div id="menu-days-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ЗАЛ И ТРЕНЕР (ПЛАН VS ФАКТ) ==================== -->
+    <section id="tab-gym" class="hidden space-y-4">
+      <!-- Sub-navigation: Plan vs Fact/Coach -->
+      <div class="ios-card p-3 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex bg-slate-900 p-1 rounded-xl border border-white/10 flex-1">
+            <button id="gym-sub-plan" onclick="switchGymMode('plan')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">Программа (План)</button>
+            <button id="gym-sub-fact" onclick="switchGymMode('fact')" class="flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400">Факт / С тренером</button>
+          </div>
+          <button onclick="copyCoachReport()" class="ios-btn px-3 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300 shrink-0">
+            📋 Отчёт тренеру
+          </button>
+        </div>
+
+        <!-- Rest Timer Bar -->
+        <div class="ios-subcard p-2.5 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="text-sm">⏱️</span>
+            <span class="text-xs text-slate-300">Таймер отдыха:</span>
+            <span id="rest-timer-display" class="text-sm font-mono font-bold text-blue-400">01:30</span>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="startRestTimer(90)" class="ios-btn px-2.5 py-1 rounded-lg bg-slate-800 text-[11px] font-medium text-slate-200">1:30</button>
+            <button onclick="startRestTimer(120)" class="ios-btn px-2.5 py-1 rounded-lg bg-slate-800 text-[11px] font-medium text-slate-200">2:00</button>
+            <button onclick="stopRestTimer()" class="ios-btn px-2 py-1 rounded-lg bg-rose-500/20 text-[11px] text-rose-300">Стоп</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PLAN VIEW -->
+      <div id="gym-plan-view" class="space-y-3">
+        <div class="flex gap-2">
+          <button id="wday-0" onclick="selectWorkoutDay(0)" class="ios-btn flex-1 py-2.5 rounded-xl bg-blue-600 text-xs font-bold text-white">День 1 (Грудь/Руки)</button>
+          <button id="wday-1" onclick="selectWorkoutDay(1)" class="ios-btn flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-400">День 2 (Спина/Биц)</button>
+          <button id="wday-2" onclick="selectWorkoutDay(2)" class="ios-btn flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-400">День 3 (Плечи/Триц)</button>
+        </div>
+        <div id="workout-exercises-list" class="space-y-3"></div>
+      </div>
+
+      <!-- FACT / COACH LOG VIEW -->
+      <div id="gym-fact-view" class="hidden space-y-3">
+        <div class="ios-card p-4 space-y-3">
+          <h3 class="text-sm font-bold text-white">Записать реальное упражнение (с тренером / сам)</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="fact-ex-name" type="text" class="ios-input col-span-2" placeholder="Название упражнения (напр. Жим в хаммере)" />
+            <input id="fact-ex-sets" type="text" class="ios-input" placeholder="Подходы × Повт (3×12)" />
+            <input id="fact-ex-weight" type="text" class="ios-input" placeholder="Вес (напр. 30 кг)" />
+          </div>
+          <input id="fact-ex-note" type="text" class="ios-input" placeholder="Комментарий тренера или ощущения..." />
+          <button onclick="addCustomFactWorkout()" class="ios-btn w-full py-2.5 rounded-xl bg-blue-600 text-xs font-bold text-white">
+            + Добавить в журнал факта
+          </button>
+        </div>
+
+        <div class="ios-card p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Хронология: Что делал / Что пропустил</h3>
+            <span id="fact-count-badge" class="text-[11px] text-slate-400">0 записей</span>
+          </div>
+          <div id="fact-history-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ТЕЛО (ОБХВАТЫ) & ПОКУПКИ ==================== -->
+    <section id="tab-body" class="hidden space-y-4">
+      <!-- Body Composition & V-Taper Summary -->
+      <div class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-white">Замеры тела и обхваты</h2>
+            <p class="text-xs text-slate-400">Старт: 77.0 кг • Контроль рекомпозиции</p>
+          </div>
+          <button onclick="openMeasurementsModal()" class="ios-btn px-3 py-2 rounded-xl bg-blue-600 text-xs font-bold text-white">
+            + Записать замеры
+          </button>
+        </div>
+
+        <!-- Calculated Indices -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="ios-subcard p-2.5 text-center">
+            <div class="text-[10px] text-slate-400 uppercase">Текущий вес</div>
+            <div id="body-stat-weight" class="text-base font-bold text-white mt-0.5">77.0 кг</div>
+            <div id="body-delta-weight" class="text-[10px] text-slate-400">старт</div>
+          </div>
+          <div class="ios-subcard p-2.5 text-center">
+            <div class="text-[10px] text-slate-400 uppercase">% Жира (US Navy)</div>
+            <div id="body-stat-bf" class="text-base font-bold text-amber-400 mt-0.5">~19.5%</div>
+            <div id="body-stat-lbm" class="text-[10px] text-slate-400">Сух: 62.0 кг</div>
+          </div>
+          <div class="ios-subcard p-2.5 text-center">
+            <div class="text-[10px] text-slate-400 uppercase">V-Индекс (Плечи/Талия)</div>
+            <div id="body-stat-vtaper" class="text-base font-bold text-emerald-400 mt-0.5">1.38</div>
+            <div class="text-[10px] text-slate-400">Цель: &gt;1.45</div>
+          </div>
+        </div>
+
+        <!-- Metric Selector & Mini Chart -->
+        <div class="ios-subcard p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Динамика показателя:</span>
+            <select id="chart-metric-select" onchange="renderBodyChart()" class="bg-slate-900 border border-white/10 rounded-lg px-2 py-1 text-xs text-blue-400 outline-none">
+              <option value="weight">Вес (кг)</option>
+              <option value="waist">Талия / Живот (см)</option>
+              <option value="chest">Грудь (см)</option>
+              <option value="shoulders">Плечи (см)</option>
+              <option value="neck">Шея / Горло (см)</option>
+              <option value="bicepL">Бицепс левый (см)</option>
+              <option value="bicepR">Бицепс правый (см)</option>
+              <option value="forearm">Предплечье (см)</option>
+              <option value="thighL">Бедро левое (см)</option>
+              <option value="thighR">Бедро правое (см)</option>
+              <option value="calf">Голень (см)</option>
+            </select>
+          </div>
+          <div id="body-chart-container" class="h-28 flex items-end gap-2 pt-4 pb-1 px-1"></div>
+        </div>
+
+        <!-- All Circumferences Grid -->
+        <div id="measurements-grid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Shopping List -->
+      <div class="ios-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-bold text-white">🛒 Список покупок на неделю</h3>
+            <p class="text-[11px] text-slate-400">Продукты под твоё меню и белок</p>
+          </div>
+          <button onclick="resetShoppingList()" class="text-[11px] text-blue-400">Сбросить</button>
+        </div>
+        <div id="shopping-list-container" class="space-y-1.5"></div>
+      </div>
+
+      <!-- iOS Sideloading & Home Screen Guide -->
+      <div class="ios-card p-4 space-y-2 border-blue-500/20">
+        <h3 class="text-sm font-bold text-white">📲 Как установить на iPhone (ЕС / Sideload / Safari)</h3>
+        <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+          <li><strong>Через Safari (рекомендуется для HTML):</strong> открой этот файл или ссылку в Safari → нажми «Поделиться» (квадрат со стрелкой) → <strong>«На экран «Домой»</strong>. Приложение станет полноэкранным без рамок.</li>
+          <li><strong>Если нужен именно .IPA-файл (для AltStore / SideStore / TrollStore):</strong> ты можешь обернуть этот HTML-файл в нативный iOS-проект через Capacitor (<code>npx cap add ios</code>) на Mac или через облачный сборщик (например, Capacitor / Cordova / GitHub Actions) и подписать полученный <code>.ipa</code> своим Apple ID через SideStore.</li>
+        </ol>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Tab Bar -->
+  <nav class="tab-bar">
+    <div class="max-w-lg mx-auto grid grid-cols-4 py-1.5 px-2">
+      <button onclick="switchTab('diary')" id="nav-diary" class="flex flex-col items-center py-1 text-blue-400">
+        <span class="text-xl">🔥</span>
+        <span class="text-[10px] font-semibold mt-0.5">Дневник</span>
+      </button>
+      <button onclick="switchTab('menu')" id="nav-menu" class="flex flex-col items-center py-1 text-slate-400">
+        <span class="text-xl">🥩</span>
+        <span class="text-[10px] font-medium mt-0.5">Меню 14д</span>
+      </button>
+      <button onclick="switchTab('gym')" id="nav-gym" class="flex flex-col items-center py-1 text-slate-400">
+        <span class="text-xl">🏋️</span>
+        <span class="text-[10px] font-medium mt-0.5">Зал/Тренер</span>
+      </button>
+      <button onclick="switchTab('body')" id="nav-body" class="flex flex-col items-center py-1 text-slate-400">
+        <span class="text-xl">📏</span>
+        <span class="text-[10px] font-medium mt-0.5">Тело/Список</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Scanner Modal -->
+  <div id="modal-scanner" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">📷 Сканер этикетки (БЖУ сзади)</h3>
+        <button onclick="closeModal('modal-scanner')" class="text-slate-400 text-lg px-2">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Сфотографируй таблицу пищевой ценности на обратной стороне упаковки. ИИ распознает КБЖУ на 100 г и посчитает твою порцию.</p>
+      
+      <label class="ios-btn block w-full py-4 rounded-2xl border-2 border-dashed border-blue-500/40 bg-blue-500/10 text-center cursor-pointer">
+        <span class="text-2xl block mb-1">📸</span>
+        <span class="text-xs font-bold text-blue-300">Сделать фото или выбрать из галереи</span>
+        <input type="file" accept="image/*" capture="environment" onchange="handleLabelImage(event)" class="hidden" />
+      </label>
+
+      <div id="scanner-preview-box" class="hidden space-y-3">
+        <img id="scanner-preview-img" class="w-full h-40 object-cover rounded-xl border border-white/10" />
+        <div id="scanner-status" class="text-xs text-center text-blue-400 font-medium">Анализирую этикетку...</div>
+      </div>
+
+      <div id="scanner-result-form" class="hidden space-y-3 ios-subcard p-3.5">
+        <input id="scan-name" type="text" class="ios-input" placeholder="Название продукта" />
+        <div class="grid grid-cols-4 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Ккал/100г</label>
+            <input id="scan-kcal100" type="number" class="ios-input" oninput="recalcScannedPortion()" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Белки</label>
+            <input id="scan-p100" type="number" class="ios-input" oninput="recalcScannedPortion()" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Жиры</label>
+            <input id="scan-f100" type="number" class="ios-input" oninput="recalcScannedPortion()" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Углеводы</label>
+            <input id="scan-c100" type="number" class="ios-input" oninput="recalcScannedPortion()" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Твоя порция (г / мл)</label>
+            <input id="scan-grams" type="number" value="100" class="ios-input" oninput="recalcScannedPortion()" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Кофеин в порции (мг)</label>
+            <input id="scan-caf" type="number" value="0" class="ios-input" />
+          </div>
+        </div>
+        <div id="scan-portion-summary" class="text-xs text-emerald-400 font-semibold"></div>
+        <button onclick="saveScannedFood()" class="ios-btn w-full py-3 rounded-xl bg-emerald-600 text-xs font-bold text-white">
+          + Добавить в дневник и базу продуктов
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Manual Add Food Modal -->
+  <div id="modal-add-food" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">➕ Вписать продукт или напиток</h3>
+        <button onclick="closeModal('modal-add-food')" class="text-slate-400 text-lg px-2">✕</button>
+      </div>
+
+      <!-- Saved Scanned Products -->
+      <div id="saved-products-box" class="hidden space-y-1.5">
+        <span class="text-[11px] text-slate-400 font-semibold">Твоя база отсканированных продуктов:</span>
+        <div id="saved-products-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="space-y-2.5">
+        <input id="add-food-name" type="text" class="ios-input" placeholder="Название (напр. Курица с гречкой, Кофе, Батончик)" />
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Калории (ккал)</label>
+            <input id="add-food-kcal" type="number" class="ios-input" placeholder="350" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Белки (г)</label>
+            <input id="add-food-p" type="number" class="ios-input" placeholder="30" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Жиры (г)</label>
+            <input id="add-food-f" type="number" class="ios-input" placeholder="10" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Углеводы (г)</label>
+            <input id="add-food-c" type="number" class="ios-input" placeholder="35" />
+          </div>
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Кофеин (мг, если кофе/энергетик/таблетка)</label>
+          <input id="add-food-caf" type="number" value="0" class="ios-input" />
+        </div>
+        <button onclick="submitManualFood()" class="ios-btn w-full py-3 rounded-xl bg-blue-600 text-xs font-bold text-white">
+          Добавить в дневник
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Measurements Modal -->
+  <div id="modal-measurements" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">📏 Новые замеры обхватов</h3>
+        <button onclick="closeModal('modal-measurements')" class="text-slate-400 text-lg px-2">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-400">Замеряй утром натощак в расслабленном состоянии (бицепс — в напряжении). Оставь пустым то, что не мерил сегодня.</p>
+      
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[10px] text-slate-400">Вес (кг)</label>
+          <input id="m-weight" type="number" step="0.1" class="ios-input" placeholder="77.0" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Талия / Живот (см)</label>
+          <input id="m-waist" type="number" step="0.5" class="ios-input" placeholder="86" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Грудь (см)</label>
+          <input id="m-chest" type="number" step="0.5" class="ios-input" placeholder="98" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Плечи (см)</label>
+          <input id="m-shoulders" type="number" step="0.5" class="ios-input" placeholder="118" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Шея / Горло (см)</label>
+          <input id="m-neck" type="number" step="0.5" class="ios-input" placeholder="38" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Предплечье (см)</label>
+          <input id="m-forearm" type="number" step="0.5" class="ios-input" placeholder="28" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Бицепс левый (см)</label>
+          <input id="m-bicepL" type="number" step="0.5" class="ios-input" placeholder="32" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Бицепс правый (см)</label>
+          <input id="m-bicepR" type="number" step="0.5" class="ios-input" placeholder="32.5" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Бедро левое (см)</label>
+          <input id="m-thighL" type="number" step="0.5" class="ios-input" placeholder="55" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Бедро правое (см)</label>
+          <input id="m-thighR" type="number" step="0.5" class="ios-input" placeholder="55" />
+        </div>
+        <div class="col-span-2">
+          <label class="text-[10px] text-slate-400">Голень / Икра (см)</label>
+          <input id="m-calf" type="number" step="0.5" class="ios-input" placeholder="37" />
+        </div>
+      </div>
+
+      <button onclick="saveNewMeasurements()" class="ios-btn w-full py-3 rounded-xl bg-emerald-600 text-xs font-bold text-white">
+        Сохранить замеры
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. Skip Reason Modal -->
+  <div id="modal-skip-ex" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">❌ Отметить пропуск / замену</h3>
+        <button onclick="closeModal('modal-skip-ex')" class="text-slate-400 text-lg px-2">✕</button>
+      </div>
+      <p id="skip-ex-title" class="text-xs text-slate-300 font-medium"></p>
+      <div class="space-y-2">
+        <label class="text-[11px] text-slate-400">Причина (попадёт в отчёт тренеру):</label>
+        <select id="skip-reason-select" class="ios-input">
+          <option value="Заменил другим упражнением с тренером">Заменил другим упражнением с тренером</option>
+          <option value="Тренажёр был занят / не было времени">Тренажёр был занят / не хватило времени</option>
+          <option value="Дискомфорт в суставе / связках">Дискомфорт в суставе / связках</option>
+          <option value="Не хватило сил / не выспался">Не хватило сил / усталость</option>
+          <option value="Пропустил тренировку">Пропустил тренировку</option>
+        </select>
+        <input id="skip-custom-note" type="text" class="ios-input" placeholder="Уточнение (напр. делали жим в тренажёре вместо гантелей)" />
+      </div>
+      <button onclick="confirmSkipExercise()" class="ios-btn w-full py-3 rounded-xl bg-rose-600 text-xs font-bold text-white">
+        Записать в журнал факта
+      </button>
+    </div>
+  </div>
+
+  <!-- 5. Settings & Gemini API Key Modal -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">⚙️ Цели и ИИ-ключ</h3>
+        <button onclick="closeModal('modal-settings')" class="text-slate-400 text-lg px-2">✕</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="text-[10px] text-slate-400">Цель Ккал</label>
+          <input id="set-kcal" type="number" class="ios-input" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Белок (г)</label>
+          <input id="set-p" type="number" class="ios-input" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Жиры (г)</label>
+          <input id="set-f" type="number" class="ios-input" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Углеводы (г)</label>
+          <input id="set-c" type="number" class="ios-input" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Рост (см, для % жира)</label>
+          <input id="set-height" type="number" class="ios-input" placeholder="178" />
+        </div>
+        <div>
+          <label class="text-[10px] text-slate-400">Лимит кофеина (мг)</label>
+          <input id="set-caf" type="number" class="ios-input" placeholder="400" />
+        </div>
+      </div>
+      <div class="space-y-1">
+        <label class="text-[10px] text-slate-400">Gemini API Key (необязательно — для реального OCR этикеток с фото)</label>
+        <input id="set-apikey" type="password" class="ios-input" placeholder="AIzaSy..." />
+        <p class="text-[10px] text-slate-500">Без ключа работает встроенный локальный ИИ-анализатор рационов и демо-сканер.</p>
+      </div>
+      <button onclick="saveSettings()" class="ios-btn w-full py-3 rounded-xl bg-blue-600 text-xs font-bold text-white">
+        Сохранить настройки
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ==================== STATE & DATA ====================
+    const STORAGE_KEY = 'ironfuel_ai_v3_data';
+
+    const DEFAULT_STATE = {
+      goals: { kcal: 2200, p: 145, f: 70, c: 240, caf: 400, height: 178 },
+      apiKey: '',
+      foodLogs: {}, // { 'YYYY-MM-DD': [ { id, name, kcal, p, f, c, caf, time, isSkip } ] }
+      savedProducts: [
+        { name: 'Куриная грудка запечённая (нарезка)', kcal100: 120, p100: 22, f100: 2.5, c100: 1, caf: 0 },
+        { name: 'Skyr питьевой натуральный', kcal100: 60, p100: 10, f100: 0.3, c100: 4, caf: 0 },
+        { name: 'Протеиновый пудинг Ehrmann', kcal100: 76, p100: 10, f100: 1.5, c100: 5.5, caf: 0 }
+      ],
+      workoutWeights: {}, // { 'ex_id': { weight: 20, reps: 10 } }
+      factLogs: [], // [ { id, date, time, status: 'done'|'skipped'|'custom', name, sets, weight, note } ]
+      measurements: [
+        {
+          date: 'Старт',
+          weight: 77.0,
+          waist: 86.0,
+          chest: 98.0,
+          shoulders: 118.0,
+          neck: 38.0,
+          bicepL: 32.0,
+          bicepR: 32.5,
+          forearm: 28.0,
+          thighL: 55.0,
+          thighR: 55.0,
+          calf: 37.0
+        }
+      ],
+      shoppingChecked: {}
+    };
+
+    let state = loadState();
+    let currentMenuWeek = 1;
+    let currentWorkoutDay = 0;
+    let skipTargetExercise = null;
+    let restTimerInterval = null;
+    let restSecondsLeft = 90;
+
+    function getTodayKey() {
+      const d = new Date();
+      return d.toISOString().split('T')[0];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        return {
+          ...DEFAULT_STATE,
+          ...parsed,
+          goals: { ...DEFAULT_STATE.goals, ...(parsed.goals || {}) }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // ==================== 14-DAY MENU DATA ====================
+    const MENU_DATA = {
+      1: [
+        {
+          day: 'Понедельник',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr (350г) + 2 бутера с запечённой курицей и сыром', kcal: 520, p: 58, f: 12, c: 42 },
+            { slot: 'После работы', title: 'Куриные бёдра без кости в соево-чесночном соусе + гречка + огурцы', kcal: 780, p: 54, f: 28, c: 74 },
+            { slot: 'Вечером', title: 'Протеиновый пудинг (шоколадный)', kcal: 160, p: 20, f: 3, c: 12 }
+          ]
+        },
+        {
+          day: 'Вторник',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + банан + горсть орехов', kcal: 480, p: 36, f: 16, c: 48 },
+            { slot: 'После работы', title: 'Повтор: Куриные бёдра + гречка + жареное яйцо + помидоры', kcal: 840, p: 60, f: 33, c: 74 },
+            { slot: 'Вечером', title: 'Куриные джерки (вяленое мясо 50г)', kcal: 145, p: 26, f: 2, c: 3 }
+          ]
+        },
+        {
+          day: 'Среда',
+          meals: [
+            { slot: 'Днём (2 мин)', title: '3 варёных яйца + тосты с творожным сыром и ветчиной из индейки', kcal: 490, p: 38, f: 22, c: 34 },
+            { slot: 'После работы', title: 'Нежирный говяжий/свиной фарш в томате + рис', kcal: 810, p: 52, f: 26, c: 88 },
+            { slot: 'Вечером', title: 'Творог 200г со сметаной и ложкой мёда', kcal: 290, p: 34, f: 10, c: 16 }
+          ]
+        },
+        {
+          day: 'Четверг',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr + 2 бутера с куриной нарезкой и сыром', kcal: 520, p: 58, f: 12, c: 42 },
+            { slot: 'После работы', title: 'Повтор: Мясной фарш в томате + рис + квашеная капуста', kcal: 820, p: 53, f: 26, c: 90 },
+            { slot: 'Вечером', title: 'Протеиновый пудинг', kcal: 160, p: 20, f: 3, c: 12 }
+          ]
+        },
+        {
+          day: 'Пятница',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + протеиновый батончик', kcal: 450, p: 50, f: 11, c: 36 },
+            { slot: 'После работы', title: 'Стейки из свиной вырезки или индейки + гречка с грибами', kcal: 790, p: 58, f: 22, c: 76 },
+            { slot: 'Вечером', title: '2 бутерброда с тунцом в собственном соку и сыром', kcal: 360, p: 34, f: 9, c: 32 }
+          ]
+        },
+        {
+          day: 'Суббота',
+          meals: [
+            { slot: 'Днём', title: 'Яичница из 4 яиц с ветчиной и тостами', kcal: 560, p: 42, f: 26, c: 36 },
+            { slot: 'После работы', title: 'Повтор: Свиная вырезка / индейка + гречка + овощи', kcal: 780, p: 58, f: 22, c: 74 },
+            { slot: 'Вечером', title: 'Куриные джерки 50г или хлебцы с творожным сыром', kcal: 190, p: 24, f: 6, c: 10 }
+          ]
+        },
+        {
+          day: 'Воскресенье',
+          meals: [
+            { slot: 'Днём', title: 'Питьевой Skyr + горсть орехов', kcal: 380, p: 38, f: 16, c: 18 },
+            { slot: 'После работы', title: 'Домашняя шаурма: лаваш, запечённая курица, овощи, йогуртовый соус', kcal: 740, p: 56, f: 18, c: 82 },
+            { slot: 'Вечером', title: 'Протеиновый пудинг или коктейль', kcal: 210, p: 26, f: 4, c: 16 }
+          ]
+        }
+      ],
+      2: [
+        {
+          day: 'Понедельник (Нед. 2)',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr + 2 бутера с ветчиной из индейки', kcal: 500, p: 56, f: 10, c: 42 },
+            { slot: 'После работы', title: 'Куриное филе кусочками в сливочно-грибном соусе + рис', kcal: 790, p: 58, f: 20, c: 88 },
+            { slot: 'Вечером', title: 'Протеиновый пудинг', kcal: 160, p: 20, f: 3, c: 12 }
+          ]
+        },
+        {
+          day: 'Вторник (Нед. 2)',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + банан', kcal: 370, p: 33, f: 6, c: 45 },
+            { slot: 'После работы', title: 'Повтор: Курица в сливочно-грибном соусе + рис + огурцы', kcal: 790, p: 58, f: 20, c: 88 },
+            { slot: 'Вечером', title: 'Куриные джерки 50г или 2 варёных яйца', kcal: 155, p: 22, f: 6, c: 2 }
+          ]
+        },
+        {
+          day: 'Среда (Нед. 2)',
+          meals: [
+            { slot: 'Днём (2 мин)', title: '3 варёных яйца + тосты с сыром и запечённым мясом', kcal: 510, p: 40, f: 23, c: 34 },
+            { slot: 'После работы', title: 'Тушёная говядина / свинина гуляшом с подливой + гречка', kcal: 820, p: 56, f: 26, c: 78 },
+            { slot: 'Вечером', title: 'Творог 200г со сметаной или греческим йогуртом', kcal: 260, p: 35, f: 9, c: 10 }
+          ]
+        },
+        {
+          day: 'Четверг (Нед. 2)',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr + протеиновый батончик', kcal: 410, p: 52, f: 8, c: 30 },
+            { slot: 'После работы', title: 'Повтор: Мясной гуляш + гречка + салат из капусты', kcal: 820, p: 56, f: 26, c: 78 },
+            { slot: 'Вечером', title: 'Протеиновый пудинг', kcal: 160, p: 20, f: 3, c: 12 }
+          ]
+        },
+        {
+          day: 'Пятница (Нед. 2)',
+          meals: [
+            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + горсть орехов', kcal: 410, p: 35, f: 16, c: 24 },
+            { slot: 'После работы', title: 'Рубленые куриные котлеты с сыром + картофель дольками из духовки', kcal: 780, p: 56, f: 22, c: 82 },
+            { slot: 'Вечером', title: 'Бутерброды с запечённой индейкой и творожным сыром', kcal: 340, p: 30, f: 11, c: 30 }
+          ]
+        },
+        {
+          day: 'Суббота (Нед. 2)',
+          meals: [
+            { slot: 'Днём', title: 'Большой омлет из 4 яиц с сыром и ветчиной', kcal: 520, p: 42, f: 32, c: 12 },
+            { slot: 'После работы', title: 'Повтор: Куриные котлеты + запечённый картофель + овощи', kcal: 780, p: 56, f: 22, c: 82 },
+            { slot: 'Вечером', title: 'Протеиновый пудинг или коктейль', kcal: 210, p: 26, f: 4, c: 16 }
+          ]
+        },
+        {
+          day: 'Воскресенье (Нед. 2)',
+          meals: [
+            { slot: 'Днём', title: 'Питьевой Skyr + 2 бутерброда с тунцом', kcal: 540, p: 62, f: 10, c: 46 },
+            { slot: 'После работы', title: 'Свиная вырезка или курица гриль + гречка + свежие овощи', kcal: 760, p: 58, f: 20, c: 74 },
+            { slot: 'Вечером', title: 'Куриные джерки 50г или творог', kcal: 180, p: 28, f: 5, c: 5 }
+          ]
+        }
+      ]
+    };
+
+    // ==================== WORKOUT PROGRAM DATA ====================
+    const WORKOUT_DAYS = [
+      {
+        title: 'День 1: Грудь, Спина, Трицепс, Дельты',
+        exercises: [
+          { id: 'd1_1', name: 'Жим гантелей лёжа на наклонной скамье', sets: '3 × 8–12', target: 'Верх груди + передние дельты' },
+          { id: 'd1_2', name: 'Тяга верхнего блока к груди широким хватом', sets: '3 × 10–12', target: 'Ширина спины' },
+          { id: 'd1_3', name: 'Жим ногами в тренажёре', sets: '3 × 10–12', target: 'Ноги + разгон метаболизма' },
+          { id: 'd1_4', name: 'Махи гантелями в стороны стоя', sets: '3 × 12–15', target: 'Средняя дельта (ширина рук)' },
+          { id: 'd1_5', name: 'Разгибание рук на верхнем блоке с канатом', sets: '3 × 10–15', target: 'Трицепс (2/3 объёма руки)' },
+          { id: 'd1_6', name: 'Планка или скручивания на пресс', sets: '3 подхода', target: 'Кор и талия' }
+        ]
+      },
+      {
+        title: 'День 2: Спина, Грудь, Бицепс, Задняя дельта',
+        exercises: [
+          { id: 'd2_1', name: 'Тяга горизонтального блока к поясу', sets: '3 × 10–12', target: 'Толщина спины и осанка' },
+          { id: 'd2_2', name: 'Жим в тренажёре на грудь сидя', sets: '3 × 8–12', target: 'Грудные мышцы' },
+          { id: 'd2_3', name: 'Сгибание ног в тренажёре лёжа/сидя', sets: '3 × 10–12', target: 'Задняя поверхность бедра' },
+          { id: 'd2_4', name: 'Подъём гантелей на бицепс сидя', sets: '3 × 10–12', target: 'Бицепс' },
+          { id: 'd2_5', name: 'Отведения рук назад в тренажёре «бабочка»', sets: '3 × 12–15', target: 'Задняя дельта' },
+          { id: 'd2_6', name: 'Подъём ног в упоре на локтях', sets: '3 подхода', target: 'Низ пресса' }
+        ]
+      },
+      {
+        title: 'День 3: Плечи, Руки (Трицепс + Бицепс)',
+        exercises: [
+          { id: 'd3_1', name: 'Тяга верхнего блока узким обратным хватом', sets: '3 × 8–12', target: 'Спина + бицепс' },
+          { id: 'd3_2', name: 'Жим гантелей сидя вверх', sets: '3 × 8–12', target: 'Дельтовидные мышцы' },
+          { id: 'd3_3', name: 'Разгибание ног в тренажёре сидя', sets: '3 × 12–15', target: 'Квадрицепс' },
+          { id: 'd3_4', name: 'Французский жим с гантелями лёжа', sets: '3 × 10–12', target: 'Длинная головка трицепса' },
+          { id: 'd3_5', name: '«Молотки» с гантелями', sets: '3 × 10–12', target: 'Брахиалис и предплечье' },
+          { id: 'd3_6', name: 'Махи гантелями в стороны стоя', sets: '3 × 12–15', target: 'Акцент на боковые дельты' }
+        ]
+      }
+    ];
+
+    const SHOPPING_ITEMS = [
+      'Куриные бёдра без кости / филе (1.5 кг)',
+      'Свиная вырезка или индейка (1 кг)',
+      'Говяжий / нежирный мясной фарш (800 г)',
+      'Готовая нарезка запечённой курицы / индейки (2 уп.)',
+      'Тунец в собственном соку (2 банки)',
+      'Яйца куриные (20 шт.)',
+      'Питьевой Skyr без сахара (5–6 бутылок)',
+      'Протеиновые пудинги / батончики (5–6 шт.)',
+      'Творог 5% (2 пачки) + творожный сыр',
+      'Сыр твёрдый / лёгкий (300 г)',
+      'Гречка (1 пачка) + Рис (1 пачка)',
+      'Хлеб цельнозерновой / тостовый + лаваш',
+      'Куриные джерки (вяленое мясо, 2–3 пачки)',
+      'Огурцы, помидоры, капуста, грибы, бананы',
+      'Сывороточный протеин (банка) + Креатин моногидрат'
+    ];
+
+    // ==================== NAVIGATION ====================
+    function switchTab(tabName) {
+      ['diary', 'menu', 'gym', 'body'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          navBtn.classList.remove('text-slate-400');
+          navBtn.classList.add('text-blue-400');
+        } else {
+          navBtn.classList.remove('text-blue-400');
+          navBtn.classList.add('text-slate-400');
+        }
+      });
+      if (tabName === 'body') {
+        renderMeasurements();
+        renderBodyChart();
+        renderShoppingList();
+      }
+      if (tabName === 'gym') {
+        renderWorkoutExercises();
+        renderFactHistory();
+      }
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+    }
+
+    // ==================== DIARY & MACROS ====================
+    function getTodayLogs() {
+      const key = getTodayKey();
+      if (!state.foodLogs[key]) state.foodLogs[key] = [];
+      return state.foodLogs[key];
+    }
+
+    function renderDiary() {
+      const logs = getTodayLogs();
+      let totals = { kcal: 0, p: 0, f: 0, c: 0, caf: 0 };
+      logs.forEach(item => {
+        if (!item.isSkip) {
+          totals.kcal += Number(item.kcal || 0);
+          totals.p += Number(item.p || 0);
+          totals.f += Number(item.f || 0);
+          totals.c += Number(item.c || 0);
+          totals.caf += Number(item.caf || 0);
+        }
+      });
+
+      const g = state.goals;
+      document.getElementById('stat-kcal').textContent = Math.round(totals.kcal);
+      document.getElementById('goal-kcal').textContent = g.kcal;
+      document.getElementById('stat-p').textContent = Math.round(totals.p);
+      document.getElementById('goal-p').textContent = g.p;
+      document.getElementById('stat-f').textContent = Math.round(totals.f);
+      document.getElementById('goal-f').textContent = g.f;
+      document.getElementById('stat-c').textContent = Math.round(totals.c);
+      document.getElementById('goal-c').textContent = g.c;
+      document.getElementById('stat-caf').textContent = Math.round(totals.caf);
+
+      document.getElementById('bar-p').style.width = Math.min(100, (totals.p / g.p) * 100) + '%';
+      document.getElementById('bar-f').style.width = Math.min(100, (totals.f / g.f) * 100) + '%';
+      document.getElementById('bar-c').style.width = Math.min(100, (totals.c / g.c) * 100) + '%';
+
+      const leftKcal = g.kcal - Math.round(totals.kcal);
+      const badge = document.getElementById('kcal-left-badge');
+      if (leftKcal >= 0) {
+        badge.textContent = `Осталось ${leftKcal} ккал`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25';
+      } else {
+        badge.textContent = `Перебор +${Math.abs(leftKcal)} ккал`;
+        badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/25';
+      }
+
+      const cafEl = document.getElementById('stat-caf');
+      cafEl.className = totals.caf > g.caf ? 'text-base font-bold text-rose-400' : 'text-base font-bold text-amber-400';
+
+      const listEl = document.getElementById('food-log-list');
+      if (logs.length === 0) {
+        listEl.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">Пока пусто. Добавь кофе, еду из меню или отсканируй этикетку.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = logs.slice().reverse().map(item => {
+        if (item.isSkip) {
+          return `
+            <div class="ios-subcard p-3 flex items-center justify-between border-amber-500/30">
+              <div>
+                <div class="text-xs font-semibold text-amber-300">⚠️ ${item.name}</div>
+                <div class="text-[10px] text-slate-400">${item.time} • Зафиксировано для анализа</div>
+              </div>
+              <button onclick="removeFoodItem('${item.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-2">✕</button>
+            </div>
+          `;
+        }
+        return `
+          <div class="ios-subcard p-3 flex items-center justify-between">
+            <div class="pr-2">
+              <div class="text-xs font-semibold text-white">${item.name}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">
+                ${item.time} • <span class="text-slate-200 font-medium">${item.kcal} ккал</span> • Б: ${item.p}г Ж: ${item.f}г У: ${item.c}г
+                ${item.caf > 0 ? `• <span class="text-amber-400">⚡${item.caf}мг</span>` : ''}
+              </div>
+            </div>
+            <button onclick="removeFoodItem('${item.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-2">✕</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickAdd(name, kcal, p, f, c, caf) {
+      const logs = getTodayLogs();
+      const now = new Date();
+      const time = now.toTimeString().slice(0, 5);
+      logs.push({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name, kcal, p, f, c, caf, time, isSkip: false
+      });
+      saveState();
+      renderDiary();
+    }
+
+    function logSkippedMeal() {
+      const logs = getTodayLogs();
+      const now = new Date();
+      logs.push({
+        id: Date.now() + '_skip',
+        name: 'Пропущен дневной приём пищи (только кофеин)',
+        kcal: 0, p: 0, f: 0, c: 0, caf: 0,
+        time: now.toTimeString().slice(0, 5),
+        isSkip: true
+      });
+      saveState();
+      renderDiary();
+    }
+
+    function removeFoodItem(id) {
+      const key = getTodayKey();
+      state.foodLogs[key] = (state.foodLogs[key] || []).filter(i => i.id !== id);
+      saveState();
+      renderDiary();
+    }
+
+    function openAddFoodModal() {
+      const box = document.getElementById('saved-products-box');
+      const chips = document.getElementById('saved-products-chips');
+      if (state.savedProducts.length > 0) {
+        box.classList.remove('hidden');
+        chips.innerHTML = state.savedProducts.map((sp, idx) => `
+          <button onclick="fillFromSavedProduct(${idx})" class="ios-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-[11px] text-blue-300">
+            ${sp.name} (${sp.p100}г Б)
+          </button>
+        `).join('');
+      } else {
+        box.classList.add('hidden');
+      }
+      openModal('modal-add-food');
+    }
+
+    function fillFromSavedProduct(idx) {
+      const sp = state.savedProducts[idx];
+      document.getElementById('add-food-name').value = sp.name + ' (100г)';
+      document.getElementById('add-food-kcal').value = sp.kcal100;
+      document.getElementById('add-food-p').value = sp.p100;
+      document.getElementById('add-food-f').value = sp.f100;
+      document.getElementById('add-food-c').value = sp.c100;
+      document.getElementById('add-food-caf').value = sp.caf || 0;
+    }
+
+    function submitManualFood() {
+      const name = document.getElementById('add-food-name').value.trim() || 'Продукт';
+      const kcal = Number(document.getElementById('add-food-kcal').value) || 0;
+      const p = Number(document.getElementById('add-food-p').value) || 0;
+      const f = Number(document.getElementById('add-food-f').value) || 0;
+      const c = Number(document.getElementById('add-food-c').value) || 0;
+      const caf = Number(document.getElementById('add-food-caf').value) || 0;
+
+      quickAdd(name, kcal, p, f, c, caf);
+      document.getElementById('add-food-name').value = '';
+      document.getElementById('add-food-kcal').value = '';
+      document.getElementById('add-food-p').value = '';
+      document.getElementById('add-food-f').value = '';
+      document.getElementById('add-food-c').value = '';
+      document.getElementById('add-food-caf').value = '0';
+      closeModal('modal-add-food');
+    }
+
+    // ==================== LABEL SCANNER (OCR / GEMINI VISION) ====================
+    function openScannerModal() {
+      document.getElementById('scanner-preview-box').classList.add('hidden');
+      document.getElementById('scanner-result-form').classList.add('hidden');
+      openModal('modal-scanner');
+    }
+
+    async function handleLabelImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const base64DataUrl = e.target.result;
+        document.getElementById('scanner-preview-img').src = base64DataUrl;
+        document.getElementById('scanner-preview-box').classList.remove('hidden');
+        document.getElementById('scanner-status').textContent = '🔍 Распознаю таблицу пищевой ценности...';
+
+        if (state.apiKey && state.apiKey.trim().startsWith('AIza')) {
+          try {
+            const base64Pure = base64DataUrl.split(',')[1];
+            const mimeType = file.type || 'image/jpeg';
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.apiKey.trim()}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{
+                  parts: [
+                    { text: 'Извлеки данные пищевой ценности на 100г/100мл с этой этикетки. Верни ТОЛЬКО валидный JSON без markdown: {"name":"название продукта","kcal100":число,"p100":число,"f100":число,"c100":число,"caf":число_мг_кофеина_если_есть_иначе_0}' },
+                    { inline_data: { mime_type: mimeType, data: base64Pure } }
+                  ]
+                }]
+              })
+            });
+            const data = await resp.json();
+            const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const parsed = JSON.parse(jsonMatch[0]);
+              fillScannerForm(parsed.name || 'Продукт с этикетки', parsed.kcal100 || 0, parsed.p100 || 0, parsed.f100 || 0, parsed.c100 || 0, parsed.caf || 0);
+              document.getElementById('scanner-status').textContent = '✅ Этикетка успешно распознана!';
+              return;
+            }
+          } catch (err) {
+            console.error(err);
+          }
+        }
+
+        // Fallback smart prompt/demo when no API key is set
+        setTimeout(() => {
+          document.getElementById('scanner-status').textContent = '✅ Фото загружено! Проверь или впиши цифры с этикетки на 100 г:';
+          fillScannerForm('Продукт из магазина', 210, 18, 8, 16, 0);
+        }, 600);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function fillScannerForm(name, kcal100, p100, f100, c100, caf) {
+      document.getElementById('scan-name').value = name;
+      document.getElementById('scan-kcal100').value = kcal100;
+      document.getElementById('scan-p100').value = p100;
+      document.getElementById('scan-f100').value = f100;
+      document.getElementById('scan-c100').value = c100;
+      document.getElementById('scan-caf').value = caf;
+      document.getElementById('scanner-result-form').classList.remove('hidden');
+      recalcScannedPortion();
+    }
+
+    function recalcScannedPortion() {
+      const grams = Number(document.getElementById('scan-grams').value) || 100;
+      const mult = grams / 100;
+      const kcal = Math.round((Number(document.getElementById('scan-kcal100').value) || 0) * mult);
+      const p = Math.round((Number(document.getElementById('scan-p100').value) || 0) * mult * 10) / 10;
+      const f = Math.round((Number(document.getElementById('scan-f100').value) || 0) * mult * 10) / 10;
+      const c = Math.round((Number(document.getElementById('scan-c100').value) || 0) * mult * 10) / 10;
+      document.getElementById('scan-portion-summary').textContent = `Итого на ${grams} г: ${kcal} ккал • Белки: ${p} г • Жиры: ${f} г • Углеводы: ${c} г`;
+    }
+
+    function saveScannedFood() {
+      const name = document.getElementById('scan-name').value.trim() || 'Продукт';
+      const kcal100 = Number(document.getElementById('scan-kcal100').value) || 0;
+      const p100 = Number(document.getElementById('scan-p100').value) || 0;
+      const f100 = Number(document.getElementById('scan-f100').value) || 0;
+      const c100 = Number(document.getElementById('scan-c100').value) || 0;
+      const grams = Number(document.getElementById('scan-grams').value) || 100;
+      const caf = Number(document.getElementById('scan-caf').value) || 0;
+
+      const mult = grams / 100;
+      quickAdd(`${name} (${grams}г)`, Math.round(kcal100 * mult), Math.round(p100 * mult), Math.round(f100 * mult), Math.round(c100 * mult), caf);
+
+      state.savedProducts.unshift({ name, kcal100, p100, f100, c100, caf });
+      if (state.savedProducts.length > 15) state.savedProducts.pop();
+      saveState();
+      closeModal('modal-scanner');
+    }
+
+    // ==================== AI ADVISOR (VERDICT & COMPROMISE) ====================
+    function runAiAdvisor() {
+      const query = document.getElementById('ai-query-input').value.trim().toLowerCase();
+      const logs = getTodayLogs();
+      const hour = new Date().getHours();
+
+      let totals = { kcal: 0, p: 0, f: 0, c: 0, caf: 0 };
+      let hasSkipped = false;
+      logs.forEach(item => {
+        if (item.isSkip) hasSkipped = true;
+        else {
+          totals.kcal += item.kcal;
+          totals.p += item.p;
+          totals.f += item.f;
+          totals.c += item.c;
+          totals.caf += item.caf;
+        }
+      });
+
+      const g = state.goals;
+      const pLeft = Math.max(0, g.p - totals.p);
+      const kcalLeft = g.kcal - totals.kcal;
+
+      let status = 'COMPROMISE'; // RECOMMEND, COMPROMISE, FORBID
+      let reason = '';
+      let compromise = '';
+
+      const wantsCaffeine = query.includes('кофе') || query.includes('энергет') || query.includes('таблет');
+      const wantsJunk = query.includes('чипс') || query.includes('слад') || query.includes('шоколад') || query.includes('колбас') || query.includes('бургер') || query.includes('пицц') || query.includes('пиво');
+
+      if (wantsCaffeine && (hour >= 17 || totals.caf >= 300)) {
+        status = 'FORBID';
+        reason = `Сейчас ${hour}:00, а у тебя уже ${totals.caf} мг кофеина. Новая доза убьёт глубокую фазу сна — мышцы не восстановятся, а кортизол задержит жир на животе.`;
+        compromise = 'Компромисс: если хочется вкус энергетика — возьми напиток без кофеина и без сахара (или холодную воду с лимоном/мятой).';
+      } else if (wantsJunk && pLeft > 60 && kcalLeft < 700) {
+        status = 'FORBID';
+        reason = `Осталось всего ${Math.max(0, kcalLeft)} ккал, а белка не хватает ещё ${pLeft} г. Чипсы или сладкое съедят весь лимит калорий, и мышцам будет не из чего расти.`;
+        compromise = 'Компромисс: сначала съешь протеиновый пудинг или 250 г курицы/Skyr (+35–50 г белка), и только потом 30 г чипсов или пару долек шоколада.';
+      } else if (wantsJunk) {
+        status = 'COMPROMISE';
+        reason = `Запас по калориям (${Math.max(0, kcalLeft)} ккал) позволяет, но в джанк-фуде много трансжиров и почти ноль белка (нужно ещё ${pLeft} г).`;
+        compromise = 'Компромисс: бери ровно половину порции (например, 40 г чипсов вместо большой пачки) и обязательно запей протеиновым коктейлем или Skyr, чтобы закрыть белок.';
+      } else if (hasSkipped && totals.p < 50) {
+        status = 'COMPROMISE';
+        reason = `Ты отметил пропуск еды, и белка пока всего ${totals.p} г. Если пойти в зал или лечь спать так — организм начнёт жечь мышцы рук.`;
+        compromise = 'Компромисс: не нужно давиться огромной порцией — выпей Skyr 350 г + съешь 2 бутерброда с куриной нарезкой (+58 г белка за 2 минуты).';
+      } else if (pLeft <= 25 && kcalLeft >= 0) {
+        status = 'RECOMMEND';
+        reason = `Отличный темп! Белок почти закрыт (${totals.p}/${g.p} г), калории в норме, кофеин (${totals.caf}/${g.caf} мг) под контролем.`;
+        compromise = 'Рекомендация: можешь спокойно закрыть вечер лёгким ужином из меню или протеиновым пудингом.';
+      } else {
+        status = 'COMPROMISE';
+        reason = `На данный момент: ${totals.kcal}/${g.kcal} ккал, белок ${totals.p}/${g.p} г, кофеин ${totals.caf}/${g.caf} мг. Главный приоритет сейчас — добрать ещё ${pLeft} г белка.`;
+        compromise = 'План на остаток дня: сделай акцент на мясо, творог, яйца или Skyr, а гарнир (гречку/рис) держи в пределах 70–80 г сухой крупы.';
+      }
+
+      const box = document.getElementById('ai-verdict-box');
+      const badge = document.getElementById('ai-verdict-badge');
+      box.classList.remove('hidden');
+
+      if (status === 'RECOMMEND') {
+        badge.textContent = '✅ РЕКОМЕНДУЮ';
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        box.style.borderLeftColor = '#10B981';
+      } else if (status === 'COMPROMISE') {
+        badge.textContent = '⚖️ КОМПРОМИСС';
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30';
+        box.style.borderLeftColor = '#F59E0B';
+      } else {
+        badge.textContent = '⛔ ЗАПРЕЩАЮ';
+        badge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30';
+        box.style.borderLeftColor = '#F43F5E';
+      }
+
+      document.getElementById('ai-verdict-time').textContent = new Date().toTimeString().slice(0, 5);
+      document.getElementById('ai-verdict-text').textContent = reason;
+      document.getElementById('ai-compromise-box').textContent = compromise;
+    }
+
+    // ==================== MENU RENDERING ====================
+    function switchMenuWeek(week) {
+      currentMenuWeek = week;
+      document.getElementById('btn-week-1').className = week === 1
+        ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400';
+      document.getElementById('btn-week-2').className = week === 2
+        ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400';
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const container = document.getElementById('menu-days-container');
+      const days = MENU_DATA[currentMenuWeek];
+      container.innerHTML = days.map(d => `
+        <div class="ios-subcard p-3.5 space-y-2.5">
+          <div class="text-xs font-bold text-blue-400 uppercase tracking-wider">${d.day}</div>
+          <div class="space-y-2">
+            ${d.meals.map(m => `
+              <div class="p-2.5 rounded-xl bg-black/25 border border-white/5 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] text-slate-400 font-semibold">${m.slot} • ${m.kcal} ккал (Б:${m.p}г Ж:${m.f}г У:${m.c}г)</div>
+                  <div class="text-xs text-slate-100 mt-0.5 leading-snug">${m.title}</div>
+                </div>
+                <button onclick="quickAdd('${m.title.replace(/'/g, '')}', ${m.kcal}, ${m.p}, ${m.f}, ${m.c}, 0); switchTab('diary')" class="ios-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
+                  + В день
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== GYM & COACH TRACKER ====================
+    function switchGymMode(mode) {
+      document.getElementById('gym-plan-view').classList.toggle('hidden', mode !== 'plan');
+      document.getElementById('gym-fact-view').classList.toggle('hidden', mode !== 'fact');
+      document.getElementById('gym-sub-plan').className = mode === 'plan'
+        ? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400';
+      document.getElementById('gym-sub-fact').className = mode === 'fact'
+        ? 'flex-1 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'flex-1 py-1.5 rounded-lg text-xs font-semibold text-slate-400';
+      if (mode === 'fact') renderFactHistory();
+    }
+
+    function selectWorkoutDay(dayIdx) {
+      currentWorkoutDay = dayIdx;
+      [0, 1, 2].forEach(i => {
+        const btn = document.getElementById(`wday-${i}`);
+        btn.className = i === dayIdx
+          ? 'ios-btn flex-1 py-2.5 rounded-xl bg-blue-600 text-xs font-bold text-white'
+          : 'ios-btn flex-1 py-2.5 rounded-xl bg-slate-800 text-xs font-semibold text-slate-400';
+      });
+      renderWorkoutExercises();
+    }
+
+    function renderWorkoutExercises() {
+      const day = WORKOUT_DAYS[currentWorkoutDay];
+      const container = document.getElementById('workout-exercises-list');
+      container.innerHTML = day.exercises.map(ex => {
+        const saved = state.workoutWeights[ex.id] || { weight: '', reps: '' };
+        return `
+          <div class="ios-card p-3.5 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-bold text-white">${ex.name}</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">${ex.sets} • <span class="text-blue-400">${ex.target}</span></div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="w_${ex.id}" type="text" value="${saved.weight}" onchange="saveExWeight('${ex.id}')" class="ios-input text-xs py-1.5" placeholder="Рабочий вес (кг)" />
+              <input id="r_${ex.id}" type="text" value="${saved.reps}" onchange="saveExWeight('${ex.id}')" class="ios-input text-xs py-1.5" placeholder="Факт повт. (напр. 12,11,10)" />
+            </div>
+            <div class="flex gap-2">
+              <button onclick="markExerciseDone('${ex.id}', '${ex.name.replace(/'/g, '')}', '${ex.sets}')" class="ios-btn flex-1 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-xs font-semibold text-emerald-300">
+                ✅ Сделал
+              </button>
+              <button onclick="openSkipExerciseModal('${ex.id}', '${ex.name.replace(/'/g, '')}', '${ex.sets}')" class="ios-btn flex-1 py-2 rounded-xl bg-rose-600/15 border border-rose-500/30 text-xs font-semibold text-rose-300">
+                ❌ Пропустил / Замена
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function saveExWeight(exId) {
+      state.workoutWeights[exId] = {
+        weight: document.getElementById(`w_${exId}`).value,
+        reps: document.getElementById(`r_${exId}`).value
+      };
+      saveState();
+    }
+
+    function markExerciseDone(exId, name, sets) {
+      saveExWeight(exId);
+      const w = state.workoutWeights[exId]?.weight || 'не указан';
+      const r = state.workoutWeights[exId]?.reps || sets;
+      state.factLogs.unshift({
+        id: Date.now() + '_done',
+        date: getTodayKey(),
+        time: new Date().toTimeString().slice(0, 5),
+        status: 'done',
+        name,
+        sets: r,
+        weight: w,
+        note: 'Выполнено по плану'
+      });
+      saveState();
+      startRestTimer(90);
+      alert(`✅ Записано в журнал факта: ${name} (${w})`);
+    }
+
+    function openSkipExerciseModal(exId, name, sets) {
+      skipTargetExercise = { exId, name, sets };
+      document.getElementById('skip-ex-title').textContent = name;
+      document.getElementById('skip-custom-note').value = '';
+      openModal('modal-skip-ex');
+    }
+
+    function confirmSkipExercise() {
+      if (!skipTargetExercise) return;
+      const reason = document.getElementById('skip-reason-select').value;
+      const customNote = document.getElementById('skip-custom-note').value.trim();
+      state.factLogs.unshift({
+        id: Date.now() + '_skip',
+        date: getTodayKey(),
+        time: new Date().toTimeString().slice(0, 5),
+        status: 'skipped',
+        name: skipTargetExercise.name,
+        sets: skipTargetExercise.sets,
+        weight: '-',
+        note: customNote ? `${reason}: ${customNote}` : reason
+      });
+      saveState();
+      closeModal('modal-skip-ex');
+    }
+
+    function addCustomFactWorkout() {
+      const name = document.getElementById('fact-ex-name').value.trim();
+      if (!name) return;
+      const sets = document.getElementById('fact-ex-sets').value.trim() || '3×10';
+      const weight = document.getElementById('fact-ex-weight').value.trim() || '-';
+      const note = document.getElementById('fact-ex-note').value.trim() || 'С тренером / доп. упражнение';
+
+      state.factLogs.unshift({
+        id: Date.now() + '_custom',
+        date: getTodayKey(),
+        time: new Date().toTimeString().slice(0, 5),
+        status: 'custom',
+        name, sets, weight, note
+      });
+      saveState();
+      document.getElementById('fact-ex-name').value = '';
+      document.getElementById('fact-ex-sets').value = '';
+      document.getElementById('fact-ex-weight').value = '';
+      document.getElementById('fact-ex-note').value = '';
+      renderFactHistory();
+    }
+
+    function renderFactHistory() {
+      const container = document.getElementById('fact-history-list');
+      document.getElementById('fact-count-badge').textContent = `${state.factLogs.length} записей`;
+      if (state.factLogs.length === 0) {
+        container.innerHTML = `<div class="text-xs text-slate-500 text-center py-4">Журнал пока пуст. Отмечай выполненные или пропущенные упражнения во вкладке «Программа» или добавляй упражнения с тренером выше.</div>`;
+        return;
+      }
+      container.innerHTML = state.factLogs.slice(0, 30).map(item => {
+        const badge = item.status === 'skipped'
+          ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-400">ПРОПУСК/ЗАМЕНА</span>'
+          : item.status === 'custom'
+            ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">С ТРЕНЕРОМ / ФАКТ</span>'
+            : '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">ВЫПОЛНЕНО</span>';
+        return `
+          <div class="ios-subcard p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              ${badge}
+              <span class="text-[10px] text-slate-400">${item.date} ${item.time}</span>
+            </div>
+            <div class="text-xs font-bold text-white">${item.name}</div>
+            <div class="text-[11px] text-slate-300">Подходы: ${item.sets} • Вес: ${item.weight}</div>
+            <div class="text-[11px] text-slate-400 italic">${item.note}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyCoachReport() {
+      const latestM = state.measurements[state.measurements.length - 1];
+      const recentFacts = state.factLogs.slice(0, 15);
+      const todayLogs = getTodayLogs();
+      let todayKcal = 0, todayP = 0, todayCaf = 0;
+      todayLogs.forEach(i => { if (!i.isSkip) { todayKcal += i.kcal; todayP += i.p; todayCaf += i.caf; } });
+
+      let report = `📊 ОТЧЁТ ДЛЯ ТРЕНЕРА (IronFuel AI)
+`;
+      report += `Дата: ${getTodayKey()}
+
+`;
+      report += `📏 ТЕКУЩИЕ ЗАМЕРЫ:
+`;
+      report += `• Вес: ${latestM.weight} кг | Талия: ${latestM.waist} см
+`;
+      report += `• Грудь: ${latestM.chest} см | Плечи: ${latestM.shoulders} см | Шея: ${latestM.neck} см
+`;
+      report += `• Бицепс (Л/П): ${latestM.bicepL}/${latestM.bicepR} см | Предплечье: ${latestM.forearm} см
+`;
+      report += `• Бедро (Л/П): ${latestM.thighL}/${latestM.thighR} см | Голень: ${latestM.calf} см
+
+`;
+      report += `🔥 ПИТАНИЕ СЕГОДНЯ:
+`;
+      report += `• ${todayKcal} ккал | Белок: ${todayP} г | Кофеин: ${todayCaf} мг
+
+`;
+      report += `🏋️ ФАКТ ТРЕНИРОВОК (ПОСЛЕДНИЕ ЗАПИСИ):
+`;
+      if (recentFacts.length === 0) {
+        report += `• Пока нет записей
+`;
+      } else {
+        recentFacts.forEach(f => {
+          const mark = f.status === 'skipped' ? '❌' : '✅';
+          report += `${mark} [${f.date}] ${f.name} (${f.sets}, вес: ${f.weight}) — ${f.note}
+`;
+        });
+      }
+
+      navigator.clipboard.writeText(report).then(() => {
+        alert('📋 Готовый отчёт для тренера скопирован в буфер обмена! Просто вставь его в Telegram или WhatsApp.');
+      }).catch(() => {
+        prompt('Скопируй отчёт:', report);
+      });
+    }
+
+    // ==================== REST TIMER ====================
+    function startRestTimer(seconds) {
+      stopRestTimer();
+      restSecondsLeft = seconds;
+      updateRestDisplay();
+      restTimerInterval = setInterval(() => {
+        restSecondsLeft--;
+        updateRestDisplay();
+        if (restSecondsLeft <= 0) {
+          stopRestTimer();
+          if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+        }
+      }, 1000);
+    }
+
+    function stopRestTimer() {
+      if (restTimerInterval) clearInterval(restTimerInterval);
+      restTimerInterval = null;
+    }
+
+    function updateRestDisplay() {
+      const m = String(Math.floor(restSecondsLeft / 60)).padStart(2, '0');
+      const s = String(restSecondsLeft % 60).padStart(2, '0');
+      document.getElementById('rest-timer-display').textContent = `${m}:${s}`;
+    }
+
+    // ==================== BODY MEASUREMENTS & CHART ====================
+    const METRIC_LABELS = [
+      { key: 'weight', label: 'Вес тела', unit: 'кг', hint: 'Утром натощак' },
+      { key: 'waist', label: 'Талия / Живот', unit: 'см', hint: 'На уровне пупка' },
+      { key: 'chest', label: 'Грудь', unit: 'см', hint: 'По соскам на выдохе' },
+      { key: 'shoulders', label: 'Плечи', unit: 'см', hint: 'По самой широкой части' },
+      { key: 'neck', label: 'Шея / Горло', unit: 'см', hint: 'Под кадыком' },
+      { key: 'bicepL', label: 'Бицепс левый', unit: 'см', hint: 'В пике напряжения' },
+      { key: 'bicepR', label: 'Бицепс правый', unit: 'см', hint: 'В пике напряжения' },
+      { key: 'forearm', label: 'Предплечье', unit: 'см', hint: 'Самая широкая часть' },
+      { key: 'thighL', label: 'Нога / Бедро (Л)', unit: 'см', hint: 'Верхняя треть бедра' },
+      { key: 'thighR', label: 'Нога / Бедро (П)', unit: 'см', hint: 'Верхняя треть бедра' },
+      { key: 'calf', label: 'Голень / Икра', unit: 'см', hint: 'Самая широкая часть' }
+    ];
+
+    function renderMeasurements() {
+      const first = state.measurements[0];
+      const latest = state.measurements[state.measurements.length - 1];
+
+      document.getElementById('body-stat-weight').textContent = `${latest.weight} кг`;
+      const wDiff = (latest.weight - first.weight).toFixed(1);
+      document.getElementById('body-delta-weight').textContent = wDiff == 0 ? 'старт' : (wDiff > 0 ? `+${wDiff} кг` : `${wDiff} кг`);
+
+      // US Navy Body Fat % formula for men
+      const h = state.goals.height || 178;
+      const waist = latest.waist || 86;
+      const neck = latest.neck || 38;
+      let bf = 19.5;
+      if (waist > neck && h > 0) {
+        bf = 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(h)) - 450;
+        bf = Math.max(5, Math.min(45, bf));
+      }
+      const lbm = (latest.weight * (1 - bf / 100)).toFixed(1);
+      document.getElementById('body-stat-bf').textContent = `~${bf.toFixed(1)}%`;
+      document.getElementById('body-stat-lbm').textContent = `Сух: ${lbm} кг`;
+
+      const vTaper = ((latest.shoulders || 118) / (latest.waist || 86)).toFixed(2);
+      document.getElementById('body-stat-vtaper').textContent = vTaper;
+
+      const grid = document.getElementById('measurements-grid');
+      grid.innerHTML = METRIC_LABELS.map(m => {
+        const val = latest[m.key] ?? '-';
+        const startVal = first[m.key];
+        let diffHtml = '';
+        if (typeof val === 'number' && typeof startVal === 'number' && state.measurements.length > 1) {
+          const diff = (val - startVal).toFixed(1);
+          if (diff != 0) {
+            const isGood = m.key === 'waist' ? diff < 0 : diff > 0;
+            diffHtml = `<span class="text-[10px] font-bold ${isGood ? 'text-emerald-400' : 'text-amber-400'}">${diff > 0 ? '+' + diff : diff}</span>`;
+          }
+        }
+        return `
+          <div class="ios-subcard p-2.5 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-200">${m.label}</div>
+              <div class="text-[10px] text-slate-500">${m.hint}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-bold text-white">${val} <span class="text-[10px] font-normal text-slate-400">${m.unit}</span></div>
+              ${diffHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderBodyChart() {
+      const metric = document.getElementById('chart-metric-select').value;
+      const container = document.getElementById('body-chart-container');
+      const items = state.measurements.slice(-8);
+      const values = items.map(i => Number(i[metric]) || 0);
+      const min = Math.min(...values) * 0.96;
+      const max = Math.max(...values) * 1.02 || 100;
+
+      container.innerHTML = items.map(item => {
+        const val = Number(item[metric]) || 0;
+        const pct = Math.max(15, Math.min(100, ((val - min) / (max - min || 1)) * 100));
+        return `
+          <div class="flex-1 flex flex-col items-center gap-1 h-full justify-end">
+            <span class="text-[10px] font-bold text-blue-300">${val}</span>
+            <div class="w-full max-w-[28px] rounded-t-lg bg-gradient-to-t from-blue-600/40 to-blue-400" style="height: ${pct}%"></div>
+            <span class="text-[9px] text-slate-500 truncate max-w-[44px]">${item.date.slice(5) || item.date}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openMeasurementsModal() {
+      const latest = state.measurements[state.measurements.length - 1];
+      ['weight', 'waist', 'chest', 'shoulders', 'neck', 'bicepL', 'bicepR', 'forearm', 'thighL', 'thighR', 'calf'].forEach(k => {
+        document.getElementById(`m-${k}`).placeholder = latest[k] || '';
+        document.getElementById(`m-${k}`).value = '';
+      });
+      openModal('modal-measurements');
+    }
+
+    function saveNewMeasurements() {
+      const latest = state.measurements[state.measurements.length - 1];
+      const entry = { date: getTodayKey() };
+      ['weight', 'waist', 'chest', 'shoulders', 'neck', 'bicepL', 'bicepR', 'forearm', 'thighL', 'thighR', 'calf'].forEach(k => {
+        const raw = document.getElementById(`m-${k}`).value;
+        entry[k] = raw !== '' ? Number(raw) : latest[k];
+      });
+      state.measurements.push(entry);
+      saveState();
+      closeModal('modal-measurements');
+      renderMeasurements();
+      renderBodyChart();
+    }
+
+    // ==================== SHOPPING LIST ====================
+    function renderShoppingList() {
+      const container = document.getElementById('shopping-list-container');
+      container.innerHTML = SHOPPING_ITEMS.map((item, idx) => {
+        const checked = !!state.shoppingChecked[idx];
+        return `
+          <label class="ios-subcard p-2.5 flex items-center gap-2.5 cursor-pointer">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleShopItem(${idx})" class="w-4 h-4 accent-blue-500 rounded" />
+            <span class="text-xs ${checked ? 'line-through text-slate-500' : 'text-slate-200'}">${item}</span>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleShopItem(idx) {
+      state.shoppingChecked[idx] = !state.shoppingChecked[idx];
+      saveState();
+      renderShoppingList();
+    }
+
+    function resetShoppingList() {
+      state.shoppingChecked = {};
+      saveState();
+      renderShoppingList();
+    }
+
+    // ==================== SETTINGS ====================
+    function openSettingsModal() {
+      document.getElementById('set-kcal').value = state.goals.kcal;
+      document.getElementById('set-p').value = state.goals.p;
+      document.getElementById('set-f').value = state.goals.f;
+      document.getElementById('set-c').value = state.goals.c;
+      document.getElementById('set-height').value = state.goals.height || 178;
+      document.getElementById('set-caf').value = state.goals.caf || 400;
+      document.getElementById('set-apikey').value = state.apiKey || '';
+      openModal('modal-settings');
+    }
+
+    function saveSettings() {
+      state.goals.kcal = Number(document.getElementById('set-kcal').value) || 2200;
+      state.goals.p = Number(document.getElementById('set-p').value) || 145;
+      state.goals.f = Number(document.getElementById('set-f').value) || 70;
+      state.goals.c = Number(document.getElementById('set-c').value) || 240;
+      state.goals.height = Number(document.getElementById('set-height').value) || 178;
+      state.goals.caf = Number(document.getElementById('set-caf').value) || 400;
+      state.apiKey = document.getElementById('set-apikey').value.trim();
+      saveState();
+      closeModal('modal-settings');
+      renderDiary();
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      const options = { weekday: 'long', day: 'numeric', month: 'long' };
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('ru-RU', options);
+      renderDiary();
+      renderMenu();
+      renderWorkoutExercises();
+    }
+
+    init();
+  </script>
+</body>
+</html>
