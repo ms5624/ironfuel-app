@@ -26,18 +26,19 @@ jobs:
           mkdir -p www
           cp index.html www/index.html
 
-      - name: Initialize Capacitor and add iOS platform
+      - name: Initialize Capacitor and install CocoaPods
         run: |
           npm init -y
           npm install @capacitor/core@7 @capacitor/cli@7 @capacitor/ios@7
           npx cap init "IronFuel AI" "com.ironfuel.ai" --web-dir www
           npx cap add ios
           npx cap sync ios
+          cd ios/App && pod install
 
       - name: Build unsigned iOS archive (.xcarchive)
         run: |
           cd ios/App
-          xcodebuild -project App.xcodeproj \
+          xcodebuild -workspace App.xcworkspace \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
