@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="IronFuel AI" />
   <meta name="theme-color" content="#0B0E14" />
-  <title>IronFuel AI — Питание, Тренировки & Тренер</title>
+  <title>IronFuel AI — Питание, Авторасчёт КБЖУ и Тренировки</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
@@ -135,6 +135,9 @@
 </head>
 <body>
 
+  <!-- Toast Banner -->
+  <div id="toast-banner" class="fixed top-16 left-1/2 -translate-x-1/2 z-[120] hidden max-w-sm w-[92%] px-4 py-3 rounded-2xl bg-slate-900/95 border border-blue-500/40 shadow-2xl text-xs text-white text-center backdrop-blur-md"></div>
+
   <!-- Header -->
   <header class="sticky top-0 z-40 px-4 py-3 flex items-center justify-between" style="background: rgba(11,14,20,0.85); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.06);">
     <div>
@@ -156,19 +159,19 @@
 
     <!-- ==================== TAB 1: ДНЕВНИК & ИИ-СОВЕТНИК ==================== -->
     <section id="tab-diary" class="space-y-4">
-      <!-- Macro & Caffeine Ring/Bars Card -->
+      <!-- Macro & Caffeine Card -->
       <div class="ios-card p-4 space-y-4">
         <div class="flex items-center justify-between">
           <div>
             <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Баланс за сегодня</span>
             <div class="flex items-baseline gap-1.5 mt-0.5">
               <span id="stat-kcal" class="text-2xl font-bold text-white">0</span>
-              <span class="text-sm text-slate-400">/ <span id="goal-kcal">2200</span> ккал</span>
+              <span class="text-sm text-slate-400">/ <span id="goal-kcal">2250</span> ккал</span>
             </div>
           </div>
           <div class="text-right">
             <span id="kcal-left-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
-              Осталось 2200 ккал
+              Осталось 2250 ккал
             </span>
           </div>
         </div>
@@ -196,7 +199,7 @@
           <div class="ios-subcard p-2.5">
             <div class="flex justify-between text-xs mb-1">
               <span class="text-slate-400">Углеводы</span>
-              <span class="font-semibold text-purple-400"><span id="stat-c">0</span>/<span id="goal-c">240</span>г</span>
+              <span class="font-semibold text-purple-400"><span id="stat-c">0</span>/<span id="goal-c">260</span>г</span>
             </div>
             <div class="progress-bar-bg h-1.5">
               <div id="bar-c" class="h-full bg-purple-500 transition-all duration-300" style="width: 0%"></div>
@@ -215,7 +218,7 @@
           </div>
           <div class="text-right">
             <span id="stat-caf" class="text-base font-bold text-amber-400">0</span>
-            <span class="text-xs text-slate-400">/ 400 мг</span>
+            <span class="text-xs text-slate-400">/ <span id="goal-caf-display">400</span> мг</span>
           </div>
         </div>
       </div>
@@ -292,23 +295,57 @@
     <!-- ==================== TAB 2: МЕНЮ НА 2 НЕДЕЛИ ==================== -->
     <section id="tab-menu" class="hidden space-y-4">
       <div class="ios-card p-4 space-y-3">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-white">Рацион на 2 недели</h2>
-            <p class="text-xs text-slate-400">Без перловки и окрошки • Мясо, гречка, рис</p>
+            <p class="text-xs text-slate-400">Без перловки и окрошки • Тапни по блюду для рецепта</p>
           </div>
-          <div class="flex bg-slate-900 p-1 rounded-xl border border-white/10">
-            <button id="btn-week-1" onclick="switchMenuWeek(1)" class="px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white">Нед. 1</button>
-            <button id="btn-week-2" onclick="switchMenuWeek(2)" class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-400">Нед. 2</button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="refreshMenuPlan()" class="ios-btn px-2.5 py-1.5 rounded-xl bg-blue-600/20 border border-blue-500/40 text-xs font-semibold text-blue-300">
+              🔄 Обновить меню
+            </button>
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-white/10">
+              <button id="btn-week-1" onclick="switchMenuWeek(1)" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white">Н1</button>
+              <button id="btn-week-2" onclick="switchMenuWeek(2)" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400">Н2</button>
+            </div>
           </div>
         </div>
+
+        <!-- Продукты в наличии -->
+        <div class="ios-subcard p-3 space-y-2.5 border-cyan-500/25">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-300">🧊 Продукты в наличии</span>
+            <span class="text-[10px] text-slate-400">подбор блюд и недостающего</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="pantry-input" type="text" class="ios-input text-xs py-2" placeholder="Напр: курица, гречка, яйца, творог..." onkeydown="if(event.key==='Enter'){event.preventDefault();addPantryIngredient();}" />
+            <button onclick="addPantryIngredient()" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-xs font-semibold text-white">
+              +
+            </button>
+          </div>
+          <!-- Быстрые теги продуктов -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button onclick="quickAddPantry('курица')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ курица</button>
+            <button onclick="quickAddPantry('гречка')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ гречка</button>
+            <button onclick="quickAddPantry('рис')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ рис</button>
+            <button onclick="quickAddPantry('яйца')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ яйца</button>
+            <button onclick="quickAddPantry('творог')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ творог</button>
+            <button onclick="quickAddPantry('фарш')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ фарш</button>
+            <button onclick="quickAddPantry('skyr')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ skyr</button>
+            <button onclick="quickAddPantry('тунец')" class="ios-btn shrink-0 px-2 py-1 rounded-lg bg-slate-900/90 border border-white/10 text-[10px] text-slate-300">+ тунец</button>
+          </div>
+          <div id="pantry-chips" class="flex flex-wrap gap-1.5"></div>
+          <button id="pantry-match-btn" onclick="togglePantryFilter()" class="ios-btn w-full py-2 rounded-xl bg-cyan-600/20 border border-cyan-500/40 text-xs font-bold text-cyan-300">
+            ✨ Показать только блюда из моих продуктов
+          </button>
+        </div>
+
         <div id="menu-days-container" class="space-y-3"></div>
       </div>
     </section>
 
     <!-- ==================== TAB 3: ЗАЛ И ТРЕНЕР (ПЛАН VS ФАКТ) ==================== -->
     <section id="tab-gym" class="hidden space-y-4">
-      <!-- Sub-navigation: Plan vs Fact/Coach -->
       <div class="ios-card p-3 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex bg-slate-900 p-1 rounded-xl border border-white/10 flex-1">
@@ -372,12 +409,22 @@
 
     <!-- ==================== TAB 4: ТЕЛО (ОБХВАТЫ) & ПОКУПКИ ==================== -->
     <section id="tab-body" class="hidden space-y-4">
+      <!-- Recalc Banner when weight changes -->
+      <div id="weight-recalc-banner" class="hidden ios-card p-3.5 border-emerald-500/40 bg-emerald-950/30 flex items-center justify-between gap-3">
+        <div class="text-xs text-emerald-200">
+          Вес обновлён до <strong id="banner-new-weight">77.0</strong> кг. Пересчитать цели КБЖУ под новый вес?
+        </div>
+        <button onclick="recalcMacrosFromLatestWeight()" class="ios-btn shrink-0 px-3 py-2 rounded-xl bg-emerald-600 text-xs font-bold text-white">
+          Пересчитать
+        </button>
+      </div>
+
       <!-- Body Composition & V-Taper Summary -->
       <div class="ios-card p-4 space-y-3">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-base font-bold text-white">Замеры тела и обхваты</h2>
-            <p class="text-xs text-slate-400">Старт: 77.0 кг • Контроль рекомпозиции</p>
+            <p class="text-xs text-slate-400">Старт: 77.0 кг • Рост: <span id="body-height-label">180</span> см</p>
           </div>
           <button onclick="openMeasurementsModal()" class="ios-btn px-3 py-2 rounded-xl bg-blue-600 text-xs font-bold text-white">
             + Записать замеры
@@ -393,13 +440,13 @@
           </div>
           <div class="ios-subcard p-2.5 text-center">
             <div class="text-[10px] text-slate-400 uppercase">% Жира (US Navy)</div>
-            <div id="body-stat-bf" class="text-base font-bold text-amber-400 mt-0.5">~19.5%</div>
-            <div id="body-stat-lbm" class="text-[10px] text-slate-400">Сух: 62.0 кг</div>
+            <div id="body-stat-bf" class="text-base font-bold text-amber-400 mt-0.5">~19.1%</div>
+            <div id="body-stat-lbm" class="text-[10px] text-slate-400">Сух: 62.3 кг</div>
           </div>
           <div class="ios-subcard p-2.5 text-center">
             <div class="text-[10px] text-slate-400 uppercase">V-Индекс (Плечи/Талия)</div>
             <div id="body-stat-vtaper" class="text-base font-bold text-emerald-400 mt-0.5">1.38</div>
-            <div class="text-[10px] text-slate-400">Цель: &gt;1.45</div>
+            <div id="body-stat-vtaper-goal" class="text-[10px] text-slate-400">Цель: &gt;1.45</div>
           </div>
         </div>
 
@@ -439,15 +486,6 @@
         </div>
         <div id="shopping-list-container" class="space-y-1.5"></div>
       </div>
-
-      <!-- iOS Sideloading & Home Screen Guide -->
-      <div class="ios-card p-4 space-y-2 border-blue-500/20">
-        <h3 class="text-sm font-bold text-white">📲 Как установить на iPhone (ЕС / Sideload / Safari)</h3>
-        <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
-          <li><strong>Через Safari (рекомендуется для HTML):</strong> открой этот файл или ссылку в Safari → нажми «Поделиться» (квадрат со стрелкой) → <strong>«На экран «Домой»</strong>. Приложение станет полноэкранным без рамок.</li>
-          <li><strong>Если нужен именно .IPA-файл (для AltStore / SideStore / TrollStore):</strong> ты можешь обернуть этот HTML-файл в нативный iOS-проект через Capacitor (<code>npx cap add ios</code>) на Mac или через облачный сборщик (например, Capacitor / Cordova / GitHub Actions) и подписать полученный <code>.ipa</code> своим Apple ID через SideStore.</li>
-        </ol>
-      </div>
     </section>
 
   </main>
@@ -476,7 +514,35 @@
 
   <!-- ==================== MODALS ==================== -->
 
-  <!-- 1. Scanner Modal -->
+  <!-- 1. Recipe Modal -->
+  <div id="modal-recipe" class="modal-backdrop">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <span id="recipe-slot-badge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-500/20 text-blue-300"></span>
+          <h3 id="recipe-title" class="text-base font-bold text-white mt-1.5 leading-snug"></h3>
+          <p id="recipe-macros" class="text-xs text-emerald-400 font-semibold mt-1"></p>
+        </div>
+        <button onclick="closeModal('modal-recipe')" class="text-slate-400 text-lg px-2">✕</button>
+      </div>
+
+      <div class="ios-subcard p-3.5 space-y-2">
+        <div class="text-xs font-bold text-slate-200 uppercase tracking-wider">🛒 Ингредиенты (с учётом твоих запасов):</div>
+        <ul id="recipe-ingredients-list" class="space-y-1.5 text-xs"></ul>
+      </div>
+
+      <div class="ios-subcard p-3.5 space-y-2">
+        <div class="text-xs font-bold text-slate-200 uppercase tracking-wider">👨‍🍳 Как готовить:</div>
+        <ol id="recipe-steps-list" class="space-y-1.5 text-xs text-slate-300 list-decimal list-inside leading-relaxed"></ol>
+      </div>
+
+      <button id="recipe-add-diary-btn" class="ios-btn w-full py-3 rounded-xl bg-emerald-600 text-xs font-bold text-white">
+        + Добавить это блюдо в дневник за сегодня
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Scanner Modal -->
   <div id="modal-scanner" class="modal-backdrop">
     <div class="modal-sheet space-y-4">
       <div class="flex items-center justify-between">
@@ -534,7 +600,7 @@
     </div>
   </div>
 
-  <!-- 2. Manual Add Food Modal -->
+  <!-- 3. Manual Add Food Modal -->
   <div id="modal-add-food" class="modal-backdrop">
     <div class="modal-sheet space-y-4">
       <div class="flex items-center justify-between">
@@ -542,7 +608,6 @@
         <button onclick="closeModal('modal-add-food')" class="text-slate-400 text-lg px-2">✕</button>
       </div>
 
-      <!-- Saved Scanned Products -->
       <div id="saved-products-box" class="hidden space-y-1.5">
         <span class="text-[11px] text-slate-400 font-semibold">Твоя база отсканированных продуктов:</span>
         <div id="saved-products-chips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
@@ -579,7 +644,7 @@
     </div>
   </div>
 
-  <!-- 3. Measurements Modal -->
+  <!-- 4. Measurements Modal -->
   <div id="modal-measurements" class="modal-backdrop">
     <div class="modal-sheet space-y-4">
       <div class="flex items-center justify-between">
@@ -641,7 +706,7 @@
     </div>
   </div>
 
-  <!-- 4. Skip Reason Modal -->
+  <!-- 5. Skip Reason Modal -->
   <div id="modal-skip-ex" class="modal-backdrop">
     <div class="modal-sheet space-y-4">
       <div class="flex items-center justify-between">
@@ -666,13 +731,61 @@
     </div>
   </div>
 
-  <!-- 5. Settings & Gemini API Key Modal -->
+  <!-- 6. Settings & Auto-Calculator Modal -->
   <div id="modal-settings" class="modal-backdrop">
     <div class="modal-sheet space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">⚙️ Цели и ИИ-ключ</h3>
+        <h3 class="text-base font-bold text-white">⚙️ Цели, Авторасчёт и ИИ-ключ</h3>
         <button onclick="closeModal('modal-settings')" class="text-slate-400 text-lg px-2">✕</button>
       </div>
+
+      <!-- Smart Auto-Calculator Block -->
+      <div class="ios-subcard p-3.5 space-y-3 border-blue-500/30 bg-gradient-to-br from-blue-600/10 to-slate-900/80">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-blue-300">⚡ Авторасчёт КБЖУ по параметрам тела</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Вес (кг)</label>
+            <input id="calc-weight" type="number" step="0.1" class="ios-input text-xs py-2" value="77" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Рост (см)</label>
+            <input id="calc-height" type="number" class="ios-input text-xs py-2" value="180" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Возраст (лет)</label>
+            <input id="calc-age" type="number" class="ios-input text-xs py-2" value="29" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Активность (работа + зал)</label>
+            <select id="calc-activity" class="ios-input text-xs py-2">
+              <option value="1.375">Сидячая работа + 2–3 тренировки</option>
+              <option value="1.52" selected>Сменная / подвижная работа + 3 тренировки</option>
+              <option value="1.65">Тяжёлая физическая работа + 3 тренировки</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Стратегия</label>
+            <select id="calc-goal-mode" class="ios-input text-xs py-2">
+              <option value="recomp" selected>Рекомпозиция (убрать живот + рост мышц, -250 ккал)</option>
+              <option value="cut">Активное жиросжигание / сушка (-450 ккал)</option>
+              <option value="bulk">Чистый набор массы (+250 ккал)</option>
+            </select>
+          </div>
+        </div>
+
+        <button onclick="runAutoMacroCalc()" class="ios-btn w-full py-2.5 rounded-xl bg-blue-600/30 border border-blue-500/50 text-xs font-bold text-blue-200">
+          🧮 Рассчитать и подставить КБЖУ
+        </button>
+        <p id="calc-explanation" class="hidden text-[11px] text-emerald-300 leading-relaxed bg-black/30 p-2 rounded-lg"></p>
+      </div>
+
+      <!-- Manual / Resulting Macro Inputs -->
       <div class="grid grid-cols-2 gap-2.5">
         <div>
           <label class="text-[10px] text-slate-400">Цель Ккал</label>
@@ -692,18 +805,19 @@
         </div>
         <div>
           <label class="text-[10px] text-slate-400">Рост (см, для % жира)</label>
-          <input id="set-height" type="number" class="ios-input" placeholder="178" />
+          <input id="set-height" type="number" class="ios-input" placeholder="180" />
         </div>
         <div>
           <label class="text-[10px] text-slate-400">Лимит кофеина (мг)</label>
           <input id="set-caf" type="number" class="ios-input" placeholder="400" />
         </div>
       </div>
+
       <div class="space-y-1">
-        <label class="text-[10px] text-slate-400">Gemini API Key (необязательно — для реального OCR этикеток с фото)</label>
+        <label class="text-[10px] text-slate-400">Gemini API Key (необязательно — для OCR этикеток с фото)</label>
         <input id="set-apikey" type="password" class="ios-input" placeholder="AIzaSy..." />
-        <p class="text-[10px] text-slate-500">Без ключа работает встроенный локальный ИИ-анализатор рационов и демо-сканер.</p>
       </div>
+
       <button onclick="saveSettings()" class="ios-btn w-full py-3 rounded-xl bg-blue-600 text-xs font-bold text-white">
         Сохранить настройки
       </button>
@@ -712,19 +826,31 @@
 
   <script>
     // ==================== STATE & DATA ====================
-    const STORAGE_KEY = 'ironfuel_ai_v3_data';
+    const STORAGE_KEY = 'ironfuel_ai_v4_data';
 
     const DEFAULT_STATE = {
-      goals: { kcal: 2200, p: 145, f: 70, c: 240, caf: 400, height: 178 },
+      goals: {
+        kcal: 2250,
+        p: 145,
+        f: 70,
+        c: 260,
+        caf: 400,
+        height: 180,
+        age: 29,
+        activity: '1.52',
+        goalMode: 'recomp'
+      },
       apiKey: '',
-      foodLogs: {}, // { 'YYYY-MM-DD': [ { id, name, kcal, p, f, c, caf, time, isSkip } ] }
+      foodLogs: {},
       savedProducts: [
         { name: 'Куриная грудка запечённая (нарезка)', kcal100: 120, p100: 22, f100: 2.5, c100: 1, caf: 0 },
         { name: 'Skyr питьевой натуральный', kcal100: 60, p100: 10, f100: 0.3, c100: 4, caf: 0 },
         { name: 'Протеиновый пудинг Ehrmann', kcal100: 76, p100: 10, f100: 1.5, c100: 5.5, caf: 0 }
       ],
-      workoutWeights: {}, // { 'ex_id': { weight: 20, reps: 10 } }
-      factLogs: [], // [ { id, date, time, status: 'done'|'skipped'|'custom', name, sets, weight, note } ]
+      pantry: ['курица', 'гречка', 'яйца', 'сыр'],
+      menuVariantOffset: 0,
+      workoutWeights: {},
+      factLogs: [],
       measurements: [
         {
           date: 'Старт',
@@ -746,14 +872,14 @@
 
     let state = loadState();
     let currentMenuWeek = 1;
+    let filterByPantry = false;
     let currentWorkoutDay = 0;
     let skipTargetExercise = null;
     let restTimerInterval = null;
     let restSecondsLeft = 90;
 
     function getTodayKey() {
-      const d = new Date();
-      return d.toISOString().split('T')[0];
+      return new Date().toISOString().split('T')[0];
     }
 
     function loadState() {
@@ -775,125 +901,248 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    // ==================== 14-DAY MENU DATA ====================
-    const MENU_DATA = {
-      1: [
+    function showToast(msg) {
+      const el = document.getElementById('toast-banner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // ==================== MEAL POOL & RECIPES (NO PEARL BARLEY / NO OKROSHKA) ====================
+    const MEAL_LIBRARY = {
+      daytime: [
         {
-          day: 'Понедельник',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr (350г) + 2 бутера с запечённой курицей и сыром', kcal: 520, p: 58, f: 12, c: 42 },
-            { slot: 'После работы', title: 'Куриные бёдра без кости в соево-чесночном соусе + гречка + огурцы', kcal: 780, p: 54, f: 28, c: 74 },
-            { slot: 'Вечером', title: 'Протеиновый пудинг (шоколадный)', kcal: 160, p: 20, f: 3, c: 12 }
+          id: 'dt_1',
+          slot: 'Днём (2 мин)',
+          title: 'Питьевой Skyr (350г) + 2 бутера с запечённой курицей и сыром',
+          kcal: 520, p: 58, f: 12, c: 42,
+          ingredients: [
+            { name: 'Питьевой Skyr натуральный', amount: '350 г', key: 'skyr' },
+            { name: 'Хлеб цельнозерновой / тостовый', amount: '2 ломтика (60 г)', key: 'хлеб' },
+            { name: 'Запечённая куриная грудка (нарезка)', amount: '100 г', key: 'курица' },
+            { name: 'Сыр твёрдый / лёгкий', amount: '30 г', key: 'сыр' },
+            { name: 'Огурец свежий', amount: '50 г', key: 'огурец' }
+          ],
+          steps: [
+            'Выложи на хлеб щедрый слой готовой куриной нарезки и ломтик сыра.',
+            'Добавь пару кружочков огурца сверху (можно поджарить тосты в тостере за 1 минуту).',
+            'Запей питьевым Skyr — получишь почти 60 г чистого белка без готовки.'
           ]
         },
         {
-          day: 'Вторник',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + банан + горсть орехов', kcal: 480, p: 36, f: 16, c: 48 },
-            { slot: 'После работы', title: 'Повтор: Куриные бёдра + гречка + жареное яйцо + помидоры', kcal: 840, p: 60, f: 33, c: 74 },
-            { slot: 'Вечером', title: 'Куриные джерки (вяленое мясо 50г)', kcal: 145, p: 26, f: 2, c: 3 }
+          id: 'dt_2',
+          slot: 'Днём (2 мин)',
+          title: 'Протеиновый коктейль на молоке + банан + горсть орехов',
+          kcal: 480, p: 36, f: 16, c: 48,
+          ingredients: [
+            { name: 'Сывороточный протеин', amount: '1 мерная ложка (30 г)', key: 'протеин' },
+            { name: 'Молоко 1.5–2.5%', amount: '300 мл', key: 'молоко' },
+            { name: 'Банан спелый', amount: '1 шт. (110 г)', key: 'банан' },
+            { name: 'Орехи (грецкие или миндаль)', amount: '20 г', key: 'орехи' }
+          ],
+          steps: [
+            'Залей протеин холодным молоком в шейкере и взболтай 15 секунд.',
+            'Съешь банан и горсть орехов для сытости и медленной энергии на смену.'
           ]
         },
         {
-          day: 'Среда',
-          meals: [
-            { slot: 'Днём (2 мин)', title: '3 варёных яйца + тосты с творожным сыром и ветчиной из индейки', kcal: 490, p: 38, f: 22, c: 34 },
-            { slot: 'После работы', title: 'Нежирный говяжий/свиной фарш в томате + рис', kcal: 810, p: 52, f: 26, c: 88 },
-            { slot: 'Вечером', title: 'Творог 200г со сметаной и ложкой мёда', kcal: 290, p: 34, f: 10, c: 16 }
+          id: 'dt_3',
+          slot: 'Днём (2 мин)',
+          title: '3 варёных яйца + тосты с творожным сыром и ветчиной из индейки',
+          kcal: 490, p: 38, f: 22, c: 34,
+          ingredients: [
+            { name: 'Яйца куриные варёные', amount: '3 шт.', key: 'яйца' },
+            { name: 'Хлеб тостовый', amount: '2 ломтика', key: 'хлеб' },
+            { name: 'Творожный сыр', amount: '30 г', key: 'сыр' },
+            { name: 'Ветчина из индейки / курицы', amount: '80 г', key: 'индейка' }
+          ],
+          steps: [
+            'Свари яйца вкрутую заранее (8–9 минут) и храни в холодильнике.',
+            'Намажь тосты творожным сыром и выложи сверху ветчину из индейки.'
           ]
         },
         {
-          day: 'Четверг',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr + 2 бутера с куриной нарезкой и сыром', kcal: 520, p: 58, f: 12, c: 42 },
-            { slot: 'После работы', title: 'Повтор: Мясной фарш в томате + рис + квашеная капуста', kcal: 820, p: 53, f: 26, c: 90 },
-            { slot: 'Вечером', title: 'Протеиновый пудинг', kcal: 160, p: 20, f: 3, c: 12 }
-          ]
-        },
-        {
-          day: 'Пятница',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + протеиновый батончик', kcal: 450, p: 50, f: 11, c: 36 },
-            { slot: 'После работы', title: 'Стейки из свиной вырезки или индейки + гречка с грибами', kcal: 790, p: 58, f: 22, c: 76 },
-            { slot: 'Вечером', title: '2 бутерброда с тунцом в собственном соку и сыром', kcal: 360, p: 34, f: 9, c: 32 }
-          ]
-        },
-        {
-          day: 'Суббота',
-          meals: [
-            { slot: 'Днём', title: 'Яичница из 4 яиц с ветчиной и тостами', kcal: 560, p: 42, f: 26, c: 36 },
-            { slot: 'После работы', title: 'Повтор: Свиная вырезка / индейка + гречка + овощи', kcal: 780, p: 58, f: 22, c: 74 },
-            { slot: 'Вечером', title: 'Куриные джерки 50г или хлебцы с творожным сыром', kcal: 190, p: 24, f: 6, c: 10 }
-          ]
-        },
-        {
-          day: 'Воскресенье',
-          meals: [
-            { slot: 'Днём', title: 'Питьевой Skyr + горсть орехов', kcal: 380, p: 38, f: 16, c: 18 },
-            { slot: 'После работы', title: 'Домашняя шаурма: лаваш, запечённая курица, овощи, йогуртовый соус', kcal: 740, p: 56, f: 18, c: 82 },
-            { slot: 'Вечером', title: 'Протеиновый пудинг или коктейль', kcal: 210, p: 26, f: 4, c: 16 }
+          id: 'dt_4',
+          slot: 'Днём',
+          title: 'Большой омлет из 4 яиц с ветчиной, сыром и тостами',
+          kcal: 540, p: 42, f: 28, c: 32,
+          ingredients: [
+            { name: 'Яйца куриные', amount: '4 шт.', key: 'яйца' },
+            { name: 'Куриная нарезка или ветчина', amount: '70 г', key: 'курица' },
+            { name: 'Сыр твёрдый тёртый', amount: '25 г', key: 'сыр' },
+            { name: 'Хлеб цельнозерновой', amount: '2 ломтика', key: 'хлеб' }
+          ],
+          steps: [
+            'Нарежь курицу кубиками, слегка обжарь на сковороде 1 минуту.',
+            'Взбей 4 яйца с щепоткой соли, залей на сковороду, посыпь сыром и накрой крышкой на 3 минуты.'
           ]
         }
       ],
-      2: [
+      main: [
         {
-          day: 'Понедельник (Нед. 2)',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr + 2 бутера с ветчиной из индейки', kcal: 500, p: 56, f: 10, c: 42 },
-            { slot: 'После работы', title: 'Куриное филе кусочками в сливочно-грибном соусе + рис', kcal: 790, p: 58, f: 20, c: 88 },
-            { slot: 'Вечером', title: 'Протеиновый пудинг', kcal: 160, p: 20, f: 3, c: 12 }
+          id: 'mn_1',
+          slot: 'После работы',
+          title: 'Куриные бёдра без кости в соево-чесночном соусе + гречка + огурцы',
+          kcal: 790, p: 56, f: 26, c: 76,
+          ingredients: [
+            { name: 'Филе куриного бедра без кости', amount: '250 г (сырого)', key: 'курица' },
+            { name: 'Гречка ядрица', amount: '80 г (сухой крупы)', key: 'гречка' },
+            { name: 'Соевый соус + 2 зубчика чеснока', amount: '2 ст. л.', key: 'соевый соус' },
+            { name: 'Огурцы / помидоры свежие', amount: '150 г', key: 'огурец' }
+          ],
+          steps: [
+            'Промой гречку, залей водой 1:2, посоли и вари под крышкой 15 минут (сразу свари на 2 дня).',
+            'Нарежь куриные бёдра кусочками, обжарь на сильном огне 6–7 минут до румяной корочки.',
+            'Влей 2 ст. л. соевого соуса и добавь измельчённый чеснок, прогрей 2 минуты под крышкой.',
+            'Подавай с гречкой и свежими овощами.'
           ]
         },
         {
-          day: 'Вторник (Нед. 2)',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + банан', kcal: 370, p: 33, f: 6, c: 45 },
-            { slot: 'После работы', title: 'Повтор: Курица в сливочно-грибном соусе + рис + огурцы', kcal: 790, p: 58, f: 20, c: 88 },
-            { slot: 'Вечером', title: 'Куриные джерки 50г или 2 варёных яйца', kcal: 155, p: 22, f: 6, c: 2 }
+          id: 'mn_2',
+          slot: 'После работы',
+          title: 'Нежирный говяжий/свиной фарш в томатном соусе + рис',
+          kcal: 820, p: 54, f: 25, c: 88,
+          ingredients: [
+            { name: 'Фарш говяжий или нежирный свиной', amount: '250 г', key: 'фарш' },
+            { name: 'Рис длиннозёрный / басмати', amount: '80 г (сухого)', key: 'рис' },
+            { name: 'Томатная паста или протёртые томаты', amount: '100 г', key: 'томат' },
+            { name: 'Лук репчатый и специи', amount: '0.5 шт.', key: 'лук' }
+          ],
+          steps: [
+            'Поставь вариться рис в подсоленной воде на 15–18 минут.',
+            'Обжарь мелко нарезанный лук 2 минуты, добавь фарш и разбивай лопаткой 6–8 минут.',
+            'Добавь томатную пасту, 50 мл воды, соль, перец и паприку, туши ещё 5 минут.'
           ]
         },
         {
-          day: 'Среда (Нед. 2)',
-          meals: [
-            { slot: 'Днём (2 мин)', title: '3 варёных яйца + тосты с сыром и запечённым мясом', kcal: 510, p: 40, f: 23, c: 34 },
-            { slot: 'После работы', title: 'Тушёная говядина / свинина гуляшом с подливой + гречка', kcal: 820, p: 56, f: 26, c: 78 },
-            { slot: 'Вечером', title: 'Творог 200г со сметаной или греческим йогуртом', kcal: 260, p: 35, f: 9, c: 10 }
+          id: 'mn_3',
+          slot: 'После работы',
+          title: 'Стейки из свиной вырезки или индейки + гречка с грибами',
+          kcal: 790, p: 58, f: 22, c: 76,
+          ingredients: [
+            { name: 'Свиная вырезка или филе индейки', amount: '250 г', key: 'индейка' },
+            { name: 'Гречка ядрица', amount: '80 г (сухой)', key: 'гречка' },
+            { name: 'Шампиньоны свежие', amount: '120 г', key: 'грибы' },
+            { name: 'Масло оливковое / сливочное', amount: '10 г', key: 'масло' }
+          ],
+          steps: [
+            'Нарежь вырезку или индейку медальонами толщиной 2 см, посоли и поперчи.',
+            'Обжарь мясо на разогретой сковороде по 3–4 минуты с каждой стороны.',
+            'На той же сковороде обжарь нарезанные шампиньоны 4 минуты и смешай с готовой гречкой.'
           ]
         },
         {
-          day: 'Четверг (Нед. 2)',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Питьевой Skyr + протеиновый батончик', kcal: 410, p: 52, f: 8, c: 30 },
-            { slot: 'После работы', title: 'Повтор: Мясной гуляш + гречка + салат из капусты', kcal: 820, p: 56, f: 26, c: 78 },
-            { slot: 'Вечером', title: 'Протеиновый пудинг', kcal: 160, p: 20, f: 3, c: 12 }
+          id: 'mn_4',
+          slot: 'После работы',
+          title: 'Куриное филе в сливочно-грибном соусе + рис + овощи',
+          kcal: 795, p: 58, f: 20, c: 88,
+          ingredients: [
+            { name: 'Куриное филе (грудка)', amount: '250 г', key: 'курица' },
+            { name: 'Рис белый или пропаренный', amount: '80 г (сухого)', key: 'рис' },
+            { name: 'Шампиньоны', amount: '100 г', key: 'грибы' },
+            { name: 'Сливки 10% или сметана 15%', amount: '60 г', key: 'сметана' }
+          ],
+          steps: [
+            'Отвари рис до готовности.',
+            'Нарежь куриное филе полосками, обжарь с грибами 6 минут.',
+            'Добавь сливки или сметану, соль и чеснок, потуши на слабом огне 3 минуты до загустения соуса.'
           ]
         },
         {
-          day: 'Пятница (Нед. 2)',
-          meals: [
-            { slot: 'Днём (2 мин)', title: 'Протеиновый коктейль на молоке + горсть орехов', kcal: 410, p: 35, f: 16, c: 24 },
-            { slot: 'После работы', title: 'Рубленые куриные котлеты с сыром + картофель дольками из духовки', kcal: 780, p: 56, f: 22, c: 82 },
-            { slot: 'Вечером', title: 'Бутерброды с запечённой индейкой и творожным сыром', kcal: 340, p: 30, f: 11, c: 30 }
+          id: 'mn_5',
+          slot: 'После работы',
+          title: 'Домашняя шаурма: лаваш, запечённая курица, овощи и йогуртовый соус',
+          kcal: 740, p: 56, f: 18, c: 82,
+          ingredients: [
+            { name: 'Лаваш армянский тонкий', amount: '1 лист (90 г)', key: 'лаваш' },
+            { name: 'Куриное филе или бедро', amount: '230 г', key: 'курица' },
+            { name: 'Греческий йогурт / сметана + чеснок', amount: '60 г', key: 'йогурт' },
+            { name: 'Капуста, огурец, помидор', amount: '150 г', key: 'огурец' }
+          ],
+          steps: [
+            'Обжарь или запеки курицу со специями для шаурмы и нарежь кусочками.',
+            'Смешай греческий йогурт с тёртым чесноком и щепоткой соли для соуса.',
+            'Смажь лаваш соусом, выложи мясо и нашинкованные овощи, сверни рулетом и подрумянь на сухой сковороде по 1.5 минуты с каждой стороны.'
           ]
         },
         {
-          day: 'Суббота (Нед. 2)',
-          meals: [
-            { slot: 'Днём', title: 'Большой омлет из 4 яиц с сыром и ветчиной', kcal: 520, p: 42, f: 32, c: 12 },
-            { slot: 'После работы', title: 'Повтор: Куриные котлеты + запечённый картофель + овощи', kcal: 780, p: 56, f: 22, c: 82 },
-            { slot: 'Вечером', title: 'Протеиновый пудинг или коктейль', kcal: 210, p: 26, f: 4, c: 16 }
+          id: 'mn_6',
+          slot: 'После работы',
+          title: 'Рубленые куриные котлеты с сыром + картофель дольками из духовки',
+          kcal: 785, p: 56, f: 22, c: 82,
+          ingredients: [
+            { name: 'Куриное филе мелко рубленое', amount: '240 г', key: 'курица' },
+            { name: 'Сыр тёртый', amount: '30 г', key: 'сыр' },
+            { name: 'Яйцо куриное', amount: '1 шт.', key: 'яйца' },
+            { name: 'Картофель дольками', amount: '280 г', key: 'картофель' }
+          ],
+          steps: [
+            'Нарежь картофель дольками, сбрызни 1 ч. л. масла, посыпь паприкой и запекай 25 минут при 200°C.',
+            'Смешай мелко рубленую курицу, яйцо, тёртый сыр и 1 ст. л. муки/сметаны.',
+            'Обжарь котлеты на сковороде по 4 минуты с каждой стороны под крышкой.'
+          ]
+        }
+      ],
+      evening: [
+        {
+          id: 'ev_1',
+          slot: 'Вечером (вместо сладкого/чипсов)',
+          title: 'Протеиновый пудинг (шоколадный или ванильный)',
+          kcal: 160, p: 20, f: 3, c: 12,
+          ingredients: [
+            { name: 'Протеиновый пудинг (Ehrmann / High Protein)', amount: '1 баночка (200 г)', key: 'пудинг' }
+          ],
+          steps: [
+            'Достань из холодильника и съешь как обычный десерт — закрывает тягу к сладкому и даёт 20 г казеиново-сывороточного белка на ночь.'
           ]
         },
         {
-          day: 'Воскресенье (Нед. 2)',
-          meals: [
-            { slot: 'Днём', title: 'Питьевой Skyr + 2 бутерброда с тунцом', kcal: 540, p: 62, f: 10, c: 46 },
-            { slot: 'После работы', title: 'Свиная вырезка или курица гриль + гречка + свежие овощи', kcal: 760, p: 58, f: 20, c: 74 },
-            { slot: 'Вечером', title: 'Куриные джерки 50г или творог', kcal: 180, p: 28, f: 5, c: 5 }
+          id: 'ev_2',
+          slot: 'Вечером (вместо чипсов)',
+          title: 'Куриные джерки (вяленое мясо 50 г)',
+          kcal: 145, p: 26, f: 2, c: 3,
+          ingredients: [
+            { name: 'Куриные или индюшиные джерки', amount: '1 пачка (50 г)', key: 'джерки' }
+          ],
+          steps: [
+            'Отличная замена солёным чипсам: даёт нужный хруст и специи, но почти без жира и с 26 г чистого белка.'
+          ]
+        },
+        {
+          id: 'ev_3',
+          slot: 'Вечером',
+          title: 'Творог 5% (200 г) со сметаной и ложкой мёда или ягод',
+          kcal: 285, p: 34, f: 10, c: 15,
+          ingredients: [
+            { name: 'Творог 5%', amount: '200 г', key: 'творог' },
+            { name: 'Сметана 15% или греческий йогурт', amount: '30 г', key: 'сметана' },
+            { name: 'Мёд или ягоды', amount: '1 ч. л. (10 г)', key: 'мёд' }
+          ],
+          steps: [
+            'Разомни творог вилкой со сметаной до кремовой консистенции и добавь немного мёда или ягод.'
+          ]
+        },
+        {
+          id: 'ev_4',
+          slot: 'Вечером',
+          title: '2 бутерброда с тунцом в собственном соку и сыром',
+          kcal: 355, p: 34, f: 9, c: 32,
+          ingredients: [
+            { name: 'Тунец консервированный в собственном соку', amount: '1 банка (120 г рыбы)', key: 'тунец' },
+            { name: 'Хлеб цельнозерновой', amount: '2 ломтика', key: 'хлеб' },
+            { name: 'Творожный сыр или обычный сыр', amount: '25 г', key: 'сыр' }
+          ],
+          steps: [
+            'Слей жидкость из банки тунца, разомни рыбу вилкой.',
+            'Намажь хлеб тонким слоем творожного сыра и выложи сверху тунец.'
           ]
         }
       ]
     };
+
+    const DAY_NAMES_W1 = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
+    const DAY_NAMES_W2 = ['Понедельник (Нед. 2)', 'Вторник (Нед. 2)', 'Среда (Нед. 2)', 'Четверг (Нед. 2)', 'Пятница (Нед. 2)', 'Суббота (Нед. 2)', 'Воскресенье (Нед. 2)'];
 
     // ==================== WORKOUT PROGRAM DATA ====================
     const WORKOUT_DAYS = [
@@ -963,6 +1212,10 @@
           navBtn.classList.add('text-slate-400');
         }
       });
+      if (tabName === 'menu') {
+        renderPantryChips();
+        renderMenu();
+      }
       if (tabName === 'body') {
         renderMeasurements();
         renderBodyChart();
@@ -979,6 +1232,109 @@
     }
     function closeModal(id) {
       document.getElementById(id).classList.remove('active');
+    }
+
+    // ==================== AUTO MACRO CALCULATOR & SETTINGS ====================
+    function calculateMacrosFormula(weight, height, age, activityMult, mode) {
+      // Mifflin-St Jeor for male
+      const bmr = 10 * weight + 6.25 * height - 5 * age + 5;
+      const tdee = bmr * activityMult;
+      let targetKcal = tdee;
+      let pPerKg = 1.9;
+
+      if (mode === 'recomp') {
+        targetKcal = tdee - 250;
+        pPerKg = 1.9;
+      } else if (mode === 'cut') {
+        targetKcal = tdee - 450;
+        pPerKg = 2.0;
+      } else if (mode === 'bulk') {
+        targetKcal = tdee + 250;
+        pPerKg = 1.8;
+      }
+
+      const kcal = Math.round(targetKcal / 10) * 10;
+      const p = Math.round(weight * pPerKg);
+      const f = Math.round(weight * 0.9);
+      const c = Math.max(80, Math.round((kcal - p * 4 - f * 9) / 4));
+
+      return { kcal, p, f, c, tdee: Math.round(tdee) };
+    }
+
+    function runAutoMacroCalc() {
+      const weight = Number(document.getElementById('calc-weight').value) || 77;
+      const height = Number(document.getElementById('calc-height').value) || 180;
+      const age = Number(document.getElementById('calc-age').value) || 29;
+      const activity = Number(document.getElementById('calc-activity').value) || 1.52;
+      const mode = document.getElementById('calc-goal-mode').value || 'recomp';
+
+      const res = calculateMacrosFormula(weight, height, age, activity, mode);
+
+      document.getElementById('set-kcal').value = res.kcal;
+      document.getElementById('set-p').value = res.p;
+      document.getElementById('set-f').value = res.f;
+      document.getElementById('set-c').value = res.c;
+      document.getElementById('set-height').value = height;
+
+      const exp = document.getElementById('calc-explanation');
+      exp.classList.remove('hidden');
+      exp.textContent = `Поддержка ~${res.tdee} ккал → Цель: ${res.kcal} ккал (Б: ${res.p}г, Ж: ${res.f}г, У: ${res.c}г). Нажми «Сохранить настройки» ниже.`;
+    }
+
+    function recalcMacrosFromLatestWeight() {
+      const latest = state.measurements[state.measurements.length - 1];
+      const weight = latest.weight || 77;
+      const height = state.goals.height || 180;
+      const age = state.goals.age || 29;
+      const activity = Number(state.goals.activity) || 1.52;
+      const mode = state.goals.goalMode || 'recomp';
+
+      const res = calculateMacrosFormula(weight, height, age, activity, mode);
+      state.goals.kcal = res.kcal;
+      state.goals.p = res.p;
+      state.goals.f = res.f;
+      state.goals.c = res.c;
+      saveState();
+
+      document.getElementById('weight-recalc-banner').classList.add('hidden');
+      renderDiary();
+      showToast(`✅ Цели обновлены под ${weight} кг: ${res.kcal} ккал (Б:${res.p}г Ж:${res.f}г У:${res.c}г)`);
+    }
+
+    function openSettingsModal() {
+      const latestM = state.measurements[state.measurements.length - 1];
+      document.getElementById('calc-weight').value = latestM ? latestM.weight : 77;
+      document.getElementById('calc-height').value = state.goals.height || 180;
+      document.getElementById('calc-age').value = state.goals.age || 29;
+      document.getElementById('calc-activity').value = state.goals.activity || '1.52';
+      document.getElementById('calc-goal-mode').value = state.goals.goalMode || 'recomp';
+      document.getElementById('calc-explanation').classList.add('hidden');
+
+      document.getElementById('set-kcal').value = state.goals.kcal;
+      document.getElementById('set-p').value = state.goals.p;
+      document.getElementById('set-f').value = state.goals.f;
+      document.getElementById('set-c').value = state.goals.c;
+      document.getElementById('set-height').value = state.goals.height || 180;
+      document.getElementById('set-caf').value = state.goals.caf || 400;
+      document.getElementById('set-apikey').value = state.apiKey || '';
+      openModal('modal-settings');
+    }
+
+    function saveSettings() {
+      state.goals.kcal = Number(document.getElementById('set-kcal').value) || 2250;
+      state.goals.p = Number(document.getElementById('set-p').value) || 145;
+      state.goals.f = Number(document.getElementById('set-f').value) || 70;
+      state.goals.c = Number(document.getElementById('set-c').value) || 260;
+      state.goals.height = Number(document.getElementById('set-height').value) || 180;
+      state.goals.caf = Number(document.getElementById('set-caf').value) || 400;
+      state.goals.age = Number(document.getElementById('calc-age').value) || 29;
+      state.goals.activity = document.getElementById('calc-activity').value || '1.52';
+      state.goals.goalMode = document.getElementById('calc-goal-mode').value || 'recomp';
+      state.apiKey = document.getElementById('set-apikey').value.trim();
+      saveState();
+      closeModal('modal-settings');
+      renderDiary();
+      showToast('✅ Цели и настройки сохранены');
     }
 
     // ==================== DIARY & MACROS ====================
@@ -1011,6 +1367,7 @@
       document.getElementById('stat-c').textContent = Math.round(totals.c);
       document.getElementById('goal-c').textContent = g.c;
       document.getElementById('stat-caf').textContent = Math.round(totals.caf);
+      document.getElementById('goal-caf-display').textContent = g.caf;
 
       document.getElementById('bar-p').style.width = Math.min(100, (totals.p / g.p) * 100) + '%';
       document.getElementById('bar-f').style.width = Math.min(100, (totals.f / g.f) * 100) + '%';
@@ -1064,24 +1421,23 @@
 
     function quickAdd(name, kcal, p, f, c, caf) {
       const logs = getTodayLogs();
-      const now = new Date();
-      const time = now.toTimeString().slice(0, 5);
+      const time = new Date().toTimeString().slice(0, 5);
       logs.push({
         id: Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name, kcal, p, f, c, caf, time, isSkip: false
       });
       saveState();
       renderDiary();
+      showToast(`+ Добавлено: ${name}`);
     }
 
     function logSkippedMeal() {
       const logs = getTodayLogs();
-      const now = new Date();
       logs.push({
         id: Date.now() + '_skip',
         name: 'Пропущен дневной приём пищи (только кофеин)',
         kcal: 0, p: 0, f: 0, c: 0, caf: 0,
-        time: now.toTimeString().slice(0, 5),
+        time: new Date().toTimeString().slice(0, 5),
         isSkip: true
       });
       saveState();
@@ -1139,7 +1495,7 @@
       closeModal('modal-add-food');
     }
 
-    // ==================== LABEL SCANNER (OCR / GEMINI VISION) ====================
+    // ==================== LABEL SCANNER ====================
     function openScannerModal() {
       document.getElementById('scanner-preview-box').classList.add('hidden');
       document.getElementById('scanner-result-form').classList.add('hidden');
@@ -1187,11 +1543,10 @@
           }
         }
 
-        // Fallback smart prompt/demo when no API key is set
         setTimeout(() => {
           document.getElementById('scanner-status').textContent = '✅ Фото загружено! Проверь или впиши цифры с этикетки на 100 г:';
           fillScannerForm('Продукт из магазина', 210, 18, 8, 16, 0);
-        }, 600);
+        }, 500);
       };
       reader.readAsDataURL(file);
     }
@@ -1235,7 +1590,7 @@
       closeModal('modal-scanner');
     }
 
-    // ==================== AI ADVISOR (VERDICT & COMPROMISE) ====================
+    // ==================== AI ADVISOR ====================
     function runAiAdvisor() {
       const query = document.getElementById('ai-query-input').value.trim().toLowerCase();
       const logs = getTodayLogs();
@@ -1258,7 +1613,7 @@
       const pLeft = Math.max(0, g.p - totals.p);
       const kcalLeft = g.kcal - totals.kcal;
 
-      let status = 'COMPROMISE'; // RECOMMEND, COMPROMISE, FORBID
+      let status = 'COMPROMISE';
       let reason = '';
       let compromise = '';
 
@@ -1267,7 +1622,7 @@
 
       if (wantsCaffeine && (hour >= 17 || totals.caf >= 300)) {
         status = 'FORBID';
-        reason = `Сейчас ${hour}:00, а у тебя уже ${totals.caf} мг кофеина. Новая доза убьёт глубокую фазу сна — мышцы не восстановятся, а кортизол задержит жир на животе.`;
+        reason = `Сейчас ${hour}:00, а у тебя уже ${totals.caf} мг кофеина. Новая доза собьёт глубокий сон — мышцы не восстановятся, а кортизол задержит жир на животе.`;
         compromise = 'Компромисс: если хочется вкус энергетика — возьми напиток без кофеина и без сахара (или холодную воду с лимоном/мятой).';
       } else if (wantsJunk && pLeft > 60 && kcalLeft < 700) {
         status = 'FORBID';
@@ -1275,7 +1630,7 @@
         compromise = 'Компромисс: сначала съешь протеиновый пудинг или 250 г курицы/Skyr (+35–50 г белка), и только потом 30 г чипсов или пару долек шоколада.';
       } else if (wantsJunk) {
         status = 'COMPROMISE';
-        reason = `Запас по калориям (${Math.max(0, kcalLeft)} ккал) позволяет, но в джанк-фуде много трансжиров и почти ноль белка (нужно ещё ${pLeft} г).`;
+        reason = `Запас по калориям (${Math.max(0, kcalLeft)} ккал) позволяет, но в джанк-фуде много лишнего жира и почти ноль белка (нужно ещё ${pLeft} г).`;
         compromise = 'Компромисс: бери ровно половину порции (например, 40 г чипсов вместо большой пачки) и обязательно запей протеиновым коктейлем или Skyr, чтобы закрыть белок.';
       } else if (hasSkipped && totals.p < 50) {
         status = 'COMPROMISE';
@@ -1314,39 +1669,208 @@
       document.getElementById('ai-compromise-box').textContent = compromise;
     }
 
-    // ==================== MENU RENDERING ====================
+    // ==================== MENU, PANTRY MATCHER & RECIPES ====================
     function switchMenuWeek(week) {
       currentMenuWeek = week;
       document.getElementById('btn-week-1').className = week === 1
-        ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white'
-        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400';
+        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400';
       document.getElementById('btn-week-2').className = week === 2
-        ? 'px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white'
-        : 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-400';
+        ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white'
+        : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-400';
       renderMenu();
+    }
+
+    function refreshMenuPlan() {
+      state.menuVariantOffset = (state.menuVariantOffset || 0) + 1;
+      saveState();
+      renderMenu();
+      showToast('🔄 Рацион обновлён! Сгенерированы новые комбинации блюд');
+    }
+
+    function addPantryIngredient() {
+      const input = document.getElementById('pantry-input');
+      const val = input.value.trim().toLowerCase();
+      if (!val) return;
+      if (!state.pantry.includes(val)) {
+        state.pantry.push(val);
+        saveState();
+      }
+      input.value = '';
+      renderPantryChips();
+      renderMenu();
+    }
+
+    function quickAddPantry(item) {
+      const val = item.toLowerCase();
+      if (!state.pantry.includes(val)) {
+        state.pantry.push(val);
+        saveState();
+        renderPantryChips();
+        renderMenu();
+      }
+    }
+
+    function removePantryIngredient(idx) {
+      state.pantry.splice(idx, 1);
+      saveState();
+      renderPantryChips();
+      renderMenu();
+    }
+
+    function togglePantryFilter() {
+      filterByPantry = !filterByPantry;
+      const btn = document.getElementById('pantry-match-btn');
+      if (filterByPantry) {
+        btn.textContent = '✅ Показаны блюда с совпадением (Показать все)';
+        btn.className = 'ios-btn w-full py-2 rounded-xl bg-cyan-600 text-xs font-bold text-white';
+      } else {
+        btn.textContent = '✨ Показать только блюда из моих продуктов';
+        btn.className = 'ios-btn w-full py-2 rounded-xl bg-cyan-600/20 border border-cyan-500/40 text-xs font-bold text-cyan-300';
+      }
+      renderMenu();
+    }
+
+    function renderPantryChips() {
+      const container = document.getElementById('pantry-chips');
+      if (state.pantry.length === 0) {
+        container.innerHTML = `<span class="text-[11px] text-slate-500">Добавь продукты из холодильника выше, чтобы видеть совпадения в блюдах.</span>`;
+        return;
+      }
+      container.innerHTML = state.pantry.map((item, idx) => `
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-[11px] text-cyan-200">
+          ${item}
+          <button onclick="removePantryIngredient(${idx})" class="text-cyan-400 hover:text-white font-bold">✕</button>
+        </span>
+      `).join('');
+    }
+
+    function evaluateMealPantryMatch(meal) {
+      if (!state.pantry || state.pantry.length === 0) {
+        return { matched: 0, total: meal.ingredients.length, missing: [] };
+      }
+      let matched = 0;
+      const missing = [];
+      meal.ingredients.forEach(ing => {
+        const ingText = (ing.key + ' ' + ing.name).toLowerCase();
+        const hasIt = state.pantry.some(p => ingText.includes(p) || p.includes(ing.key.toLowerCase()));
+        if (hasIt) matched++;
+        else missing.push(ing.name.split('(')[0].trim());
+      });
+      return { matched, total: meal.ingredients.length, missing };
+    }
+
+    function getWeekMenuDays(weekNum) {
+      const names = weekNum === 1 ? DAY_NAMES_W1 : DAY_NAMES_W2;
+      const offset = (state.menuVariantOffset || 0) + (weekNum === 2 ? 2 : 0);
+      const dtPool = MEAL_LIBRARY.daytime;
+      const mnPool = MEAL_LIBRARY.main;
+      const evPool = MEAL_LIBRARY.evening;
+
+      return names.map((dayName, dayIdx) => {
+        // Group main dish in 2-day cooking blocks (Mon-Tue, Wed-Thu, Fri-Sat, Sun)
+        const blockIdx = Math.floor(dayIdx / 2);
+        const dtMeal = dtPool[(dayIdx + offset) % dtPool.length];
+        const mnMeal = mnPool[(blockIdx + offset) % mnPool.length];
+        const evMeal = evPool[(dayIdx + offset) % evPool.length];
+
+        const isRepeat = dayIdx % 2 === 1 && dayIdx < 6;
+        const mainCopy = {
+          ...mnMeal,
+          title: isRepeat ? `Повтор: ${mnMeal.title}` : mnMeal.title
+        };
+
+        return {
+          day: dayName,
+          meals: [dtMeal, mainCopy, evMeal]
+        };
+      });
     }
 
     function renderMenu() {
       const container = document.getElementById('menu-days-container');
-      const days = MENU_DATA[currentMenuWeek];
-      container.innerHTML = days.map(d => `
-        <div class="ios-subcard p-3.5 space-y-2.5">
-          <div class="text-xs font-bold text-blue-400 uppercase tracking-wider">${d.day}</div>
-          <div class="space-y-2">
-            ${d.meals.map(m => `
-              <div class="p-2.5 rounded-xl bg-black/25 border border-white/5 flex items-center justify-between gap-2">
-                <div>
-                  <div class="text-[10px] text-slate-400 font-semibold">${m.slot} • ${m.kcal} ккал (Б:${m.p}г Ж:${m.f}г У:${m.c}г)</div>
-                  <div class="text-xs text-slate-100 mt-0.5 leading-snug">${m.title}</div>
-                </div>
-                <button onclick="quickAdd('${m.title.replace(/'/g, '')}', ${m.kcal}, ${m.p}, ${m.f}, ${m.c}, 0); switchTab('diary')" class="ios-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
+      const days = getWeekMenuDays(currentMenuWeek);
+
+      container.innerHTML = days.map(d => {
+        const mealsHtml = d.meals.map(m => {
+          const match = evaluateMealPantryMatch(m);
+          if (filterByPantry && match.matched === 0) return '';
+
+          let matchBadge = '';
+          if (state.pantry.length > 0) {
+            if (match.matched === match.total) {
+              matchBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">✅ Все продукты есть (${match.matched}/${match.total})</span>`;
+            } else if (match.matched > 0) {
+              matchBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">🧊 Есть ${match.matched}/${match.total} • докупить: ${match.missing.slice(0, 2).join(', ')}</span>`;
+            } else {
+              matchBadge = `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">Нужно купить продукты</span>`;
+            }
+          }
+
+          return `
+            <div onclick="openRecipeModal('${m.id}', '${m.title.replace(/'/g, '')}')" class="p-3 rounded-xl bg-black/25 border border-white/5 hover:border-blue-500/40 cursor-pointer transition space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] text-slate-400 font-semibold">${m.slot} • ${m.kcal} ккал (Б:${m.p}г Ж:${m.f}г У:${m.c}г)</span>
+                <span class="text-[10px] text-blue-400 font-medium shrink-0">Рецепт →</span>
+              </div>
+              <div class="text-xs text-slate-100 font-medium leading-snug">${m.title}</div>
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex-1">${matchBadge}</div>
+                <button onclick="event.stopPropagation(); quickAdd('${m.title.replace(/'/g, '')}', ${m.kcal}, ${m.p}, ${m.f}, ${m.c}, 0)" class="ios-btn shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/30 text-[11px] font-semibold text-emerald-300">
                   + В день
                 </button>
               </div>
-            `).join('')}
+            </div>
+          `;
+        }).join('');
+
+        if (!mealsHtml.trim()) return '';
+
+        return `
+          <div class="ios-subcard p-3.5 space-y-2.5">
+            <div class="text-xs font-bold text-blue-400 uppercase tracking-wider">${d.day}</div>
+            <div class="space-y-2">${mealsHtml}</div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      if (!container.innerHTML.trim()) {
+        container.innerHTML = `<div class="text-xs text-slate-400 text-center py-6">По выбранным продуктам совпадений не найдено. Добавь базовые продукты (курица, яйца, гречка, рис, творог) или отключи фильтр.</div>`;
+      }
+    }
+
+    function openRecipeModal(mealId, overrideTitle) {
+      const allMeals = [...MEAL_LIBRARY.daytime, ...MEAL_LIBRARY.main, ...MEAL_LIBRARY.evening];
+      const meal = allMeals.find(m => m.id === mealId);
+      if (!meal) return;
+
+      const title = overrideTitle || meal.title;
+      document.getElementById('recipe-slot-badge').textContent = meal.slot;
+      document.getElementById('recipe-title').textContent = title;
+      document.getElementById('recipe-macros').textContent = `${meal.kcal} ккал • Белки: ${meal.p} г • Жиры: ${meal.f} г • Углеводы: ${meal.c} г`;
+
+      const ingList = document.getElementById('recipe-ingredients-list');
+      ingList.innerHTML = meal.ingredients.map(ing => {
+        const ingText = (ing.key + ' ' + ing.name).toLowerCase();
+        const hasIt = state.pantry.some(p => ingText.includes(p) || p.includes(ing.key.toLowerCase()));
+        return `
+          <li class="flex items-center justify-between py-1 border-b border-white/5 last:border-0">
+            <span class="${hasIt ? 'text-emerald-300' : 'text-slate-200'}">${hasIt ? '✅' : '▫️'} ${ing.name}</span>
+            <span class="text-slate-400 font-medium">${ing.amount}</span>
+          </li>
+        `;
+      }).join('');
+
+      const stepsList = document.getElementById('recipe-steps-list');
+      stepsList.innerHTML = meal.steps.map(st => `<li>${st}</li>`).join('');
+
+      const addBtn = document.getElementById('recipe-add-diary-btn');
+      addBtn.onclick = () => {
+        quickAdd(title, meal.kcal, meal.p, meal.f, meal.c, 0);
+        closeModal('modal-recipe');
+      };
+
+      openModal('modal-recipe');
     }
 
     // ==================== GYM & COACH TRACKER ====================
@@ -1427,7 +1951,7 @@
       });
       saveState();
       startRestTimer(90);
-      alert(`✅ Записано в журнал факта: ${name} (${w})`);
+      showToast(`✅ Записано в журнал: ${name}`);
     }
 
     function openSkipExerciseModal(exId, name, sets) {
@@ -1453,6 +1977,7 @@
       });
       saveState();
       closeModal('modal-skip-ex');
+      showToast('❌ Пропуск/замена зафиксированы для тренера');
     }
 
     function addCustomFactWorkout() {
@@ -1475,6 +2000,7 @@
       document.getElementById('fact-ex-weight').value = '';
       document.getElementById('fact-ex-note').value = '';
       renderFactHistory();
+      showToast('✅ Упражнение добавлено в журнал');
     }
 
     function renderFactHistory() {
@@ -1511,45 +2037,42 @@
       let todayKcal = 0, todayP = 0, todayCaf = 0;
       todayLogs.forEach(i => { if (!i.isSkip) { todayKcal += i.kcal; todayP += i.p; todayCaf += i.caf; } });
 
-      let report = `📊 ОТЧЁТ ДЛЯ ТРЕНЕРА (IronFuel AI)
-`;
-      report += `Дата: ${getTodayKey()}
-
-`;
-      report += `📏 ТЕКУЩИЕ ЗАМЕРЫ:
-`;
-      report += `• Вес: ${latestM.weight} кг | Талия: ${latestM.waist} см
-`;
-      report += `• Грудь: ${latestM.chest} см | Плечи: ${latestM.shoulders} см | Шея: ${latestM.neck} см
-`;
-      report += `• Бицепс (Л/П): ${latestM.bicepL}/${latestM.bicepR} см | Предплечье: ${latestM.forearm} см
-`;
-      report += `• Бедро (Л/П): ${latestM.thighL}/${latestM.thighR} см | Голень: ${latestM.calf} см
-
-`;
-      report += `🔥 ПИТАНИЕ СЕГОДНЯ:
-`;
-      report += `• ${todayKcal} ккал | Белок: ${todayP} г | Кофеин: ${todayCaf} мг
-
-`;
-      report += `🏋️ ФАКТ ТРЕНИРОВОК (ПОСЛЕДНИЕ ЗАПИСИ):
-`;
+      let report = `📊 ОТЧЁТ ДЛЯ ТРЕНЕРА (IronFuel AI)\n`;
+      report += `Дата: ${getTodayKey()}\n\n`;
+      report += `📏 ТЕКУЩИЕ ЗАМЕРЫ (Рост ${state.goals.height} см):\n`;
+      report += `• Вес: ${latestM.weight} кг | Талия: ${latestM.waist} см\n`;
+      report += `• Грудь: ${latestM.chest} см | Плечи: ${latestM.shoulders} см | Шея: ${latestM.neck} см\n`;
+      report += `• Бицепс (Л/П): ${latestM.bicepL}/${latestM.bicepR} см | Предплечье: ${latestM.forearm} см\n`;
+      report += `• Бедро (Л/П): ${latestM.thighL}/${latestM.thighR} см | Голень: ${latestM.calf} см\n\n`;
+      report += `🔥 ПИТАНИЕ СЕГОДНЯ (Цель ${state.goals.kcal} ккал / ${state.goals.p} г Б):\n`;
+      report += `• Факт: ${todayKcal} ккал | Белок: ${todayP} г | Кофеин: ${todayCaf} мг\n\n`;
+      report += `🏋️ ФАКТ ТРЕНИРОВОК (ПОСЛЕДНИЕ ЗАПИСИ):\n`;
       if (recentFacts.length === 0) {
-        report += `• Пока нет записей
-`;
+        report += `• Пока нет записей\n`;
       } else {
         recentFacts.forEach(f => {
           const mark = f.status === 'skipped' ? '❌' : '✅';
-          report += `${mark} [${f.date}] ${f.name} (${f.sets}, вес: ${f.weight}) — ${f.note}
-`;
+          report += `${mark} [${f.date}] ${f.name} (${f.sets}, вес: ${f.weight}) — ${f.note}\n`;
         });
       }
 
-      navigator.clipboard.writeText(report).then(() => {
-        alert('📋 Готовый отчёт для тренера скопирован в буфер обмена! Просто вставь его в Telegram или WhatsApp.');
-      }).catch(() => {
-        prompt('Скопируй отчёт:', report);
-      });
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(report).then(() => {
+          showToast('📋 Отчёт для тренера скопирован! Вставь в Telegram/WhatsApp');
+        }).catch(() => fallbackCopyText(report));
+      } else {
+        fallbackCopyText(report);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('📋 Отчёт для тренера скопирован в буфер!');
     }
 
     // ==================== REST TIMER ====================
@@ -1563,6 +2086,7 @@
         if (restSecondsLeft <= 0) {
           stopRestTimer();
           if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+          showToast('⏱️ Отдых окончен! Пора на следующий подход');
         }
       }, 1000);
     }
@@ -1597,15 +2121,15 @@
       const first = state.measurements[0];
       const latest = state.measurements[state.measurements.length - 1];
 
+      document.getElementById('body-height-label').textContent = state.goals.height || 180;
       document.getElementById('body-stat-weight').textContent = `${latest.weight} кг`;
       const wDiff = (latest.weight - first.weight).toFixed(1);
       document.getElementById('body-delta-weight').textContent = wDiff == 0 ? 'старт' : (wDiff > 0 ? `+${wDiff} кг` : `${wDiff} кг`);
 
-      // US Navy Body Fat % formula for men
-      const h = state.goals.height || 178;
+      const h = state.goals.height || 180;
       const waist = latest.waist || 86;
       const neck = latest.neck || 38;
-      let bf = 19.5;
+      let bf = 19.1;
       if (waist > neck && h > 0) {
         bf = 495 / (1.0324 - 0.19077 * Math.log10(waist - neck) + 0.15456 * Math.log10(h)) - 450;
         bf = Math.max(5, Math.min(45, bf));
@@ -1681,11 +2205,18 @@
         const raw = document.getElementById(`m-${k}`).value;
         entry[k] = raw !== '' ? Number(raw) : latest[k];
       });
+      const weightChanged = entry.weight !== latest.weight;
       state.measurements.push(entry);
       saveState();
       closeModal('modal-measurements');
       renderMeasurements();
       renderBodyChart();
+
+      if (weightChanged) {
+        document.getElementById('banner-new-weight').textContent = entry.weight;
+        document.getElementById('weight-recalc-banner').classList.remove('hidden');
+      }
+      showToast('📏 Замеры тела сохранены');
     }
 
     // ==================== SHOPPING LIST ====================
@@ -1714,36 +2245,12 @@
       renderShoppingList();
     }
 
-    // ==================== SETTINGS ====================
-    function openSettingsModal() {
-      document.getElementById('set-kcal').value = state.goals.kcal;
-      document.getElementById('set-p').value = state.goals.p;
-      document.getElementById('set-f').value = state.goals.f;
-      document.getElementById('set-c').value = state.goals.c;
-      document.getElementById('set-height').value = state.goals.height || 178;
-      document.getElementById('set-caf').value = state.goals.caf || 400;
-      document.getElementById('set-apikey').value = state.apiKey || '';
-      openModal('modal-settings');
-    }
-
-    function saveSettings() {
-      state.goals.kcal = Number(document.getElementById('set-kcal').value) || 2200;
-      state.goals.p = Number(document.getElementById('set-p').value) || 145;
-      state.goals.f = Number(document.getElementById('set-f').value) || 70;
-      state.goals.c = Number(document.getElementById('set-c').value) || 240;
-      state.goals.height = Number(document.getElementById('set-height').value) || 178;
-      state.goals.caf = Number(document.getElementById('set-caf').value) || 400;
-      state.apiKey = document.getElementById('set-apikey').value.trim();
-      saveState();
-      closeModal('modal-settings');
-      renderDiary();
-    }
-
     // ==================== INIT ====================
     function init() {
       const options = { weekday: 'long', day: 'numeric', month: 'long' };
       document.getElementById('header-date').textContent = new Date().toLocaleDateString('ru-RU', options);
       renderDiary();
+      renderPantryChips();
       renderMenu();
       renderWorkoutExercises();
     }
