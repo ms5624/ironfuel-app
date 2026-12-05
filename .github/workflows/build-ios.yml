@@ -19,19 +19,21 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Prepare www folder with index.html
         run: |
           mkdir -p www
           cp index.html www/index.html
 
-      - name: Initialize Capacitor and add iOS platform
+      - name: Initialize Capacitor and configure iOS 15+ target
         run: |
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/ios
           npx cap init "IronFuel AI" "com.ironfuel.ai" --web-dir www
-          npx cap add ios
+          npx cap add ios --no-install
+          sed -i '' "s/platform :ios, '[0-9.]*'/platform :ios, '15.0'/g" ios/App/Podfile
+          sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g" ios/App/App.xcodeproj/project.pbxproj
           npx cap sync ios
 
       - name: Build unsigned iOS archive (.xcarchive)
